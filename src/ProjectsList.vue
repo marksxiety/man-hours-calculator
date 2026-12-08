@@ -44,6 +44,38 @@
                 <Table class="w-3.5 h-3.5" />
               </button>
             </div>
+            <TooltipProvider>
+              <Tooltip>
+                <TooltipTrigger as-child>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Import projects from a JSON backup"
+                    @click="openImportDialog()"
+                  >
+                    <Upload class="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Import projects
+                </TooltipContent>
+              </Tooltip>
+              <Tooltip v-if="projectListStore.projects.length > 0">
+                <TooltipTrigger as-child>
+                  <Button
+                    variant="outline"
+                    size="icon"
+                    aria-label="Export all projects as a JSON backup"
+                    @click="exportAllProjects()"
+                  >
+                    <Download class="w-4 h-4" />
+                  </Button>
+                </TooltipTrigger>
+                <TooltipContent side="bottom">
+                  Export all projects
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <Button
               v-if="projectListStore.projects.length > 0"
               class="gap-2 font-mono"
@@ -110,13 +142,23 @@
         <p class="text-sm text-muted-foreground max-w-sm mb-6">
           Create your first man hours estimate to get started.
         </p>
-        <Button
-          class="gap-2 font-mono"
-          @click="createNewProject()"
-        >
-          <Plus class="w-4 h-4" />
-          Create Project
-        </Button>
+        <div class="flex flex-wrap items-center justify-center gap-2">
+          <Button
+            class="gap-2 font-mono"
+            @click="createNewProject()"
+          >
+            <Plus class="w-4 h-4" />
+            Create Project
+          </Button>
+          <Button
+            variant="outline"
+            class="gap-2 font-mono"
+            @click="openImportDialog()"
+          >
+            <Upload class="w-4 h-4" />
+            Import Backup
+          </Button>
+        </div>
       </div>
 
       <template v-else>
@@ -304,12 +346,37 @@
           </div>
         </DialogContent>
       </Dialog>
+
+      <ImportProjectsDialog
+        ref="importDialogRef"
+        :open="importOpen"
+        @update:open="importOpen = $event"
+        @import="handleImport"
+      />
+
+      <Teleport to="body">
+        <div
+          v-if="dragActive"
+          class="pointer-events-none fixed inset-0 z-[100] flex items-center justify-center bg-primary/10 p-4"
+        >
+          <div class="absolute inset-3 rounded-2xl border-2 border-dashed border-primary/50" />
+          <div class="relative rounded-2xl border border-primary/30 bg-card px-10 py-9 text-center shadow-xl">
+            <Upload class="w-8 h-8 mx-auto mb-3 text-primary" />
+            <p class="text-sm font-semibold">
+              Drop your JSON backup anywhere
+            </p>
+            <p class="text-xs text-muted-foreground mt-1">
+              Release to import into your project vault
+            </p>
+          </div>
+        </div>
+      </Teleport>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onUnmounted, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
 import type { Project } from '@/types'
 import { Badge } from '@/components/ui/badge'
@@ -317,13 +384,16 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ChevronLeft, Plus, FolderOpen, Pencil, AlertTriangle, LayoutGrid, Table, Search } from 'lucide-vue-next'
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
+import { ChevronLeft, Plus, FolderOpen, Pencil, AlertTriangle, LayoutGrid, Table, Search, Upload, Download } from 'lucide-vue-next'
 import { VueDraggable } from 'vue-draggable-plus'
 import ProjectCard from '@/components/ProjectCard.vue'
 import ProjectTable from '@/components/ProjectTable.vue'
+import ImportProjectsDialog from '@/components/ImportProjectsDialog.vue'
 import { useProjectListStore } from '@/stores/projectListStore'
 import { useProjectsView } from '@/composables/useProjectsView'
 import { useProjectListFilters, type ProjectSortKey } from '@/composables/useProjectListFilters'
+import { downloadProjectArchive, type ProjectImportMode } from '@/utils/projectArchive'
 import { toast } from 'vue-sonner'
 
 const router = useRouter()
@@ -382,6 +452,99 @@ function createNewProject(): void {
   router.push(`/demo/${id}`)
 }
 
+const importOpen = ref(false)
+const importDialogRef = ref<InstanceType<typeof ImportProjectsDialog> | null>(null)
+const dragActive = ref(false)
+let dragDepth = 0
+
+function openImportDialog(): void {
+  importOpen.value = true
+}
+
+function exportAllProjects(): void {
+  if (projectListStore.projects.length === 0) return
+
+  try {
+    downloadProjectArchive(projectListStore.projects)
+    toast.success(`Exported ${countLabel(projectListStore.projects.length)}`)
+  } catch {
+    toast.error('Could not export your projects.')
+  }
+}
+
+function countLabel(count: number): string {
+  return `${count} project${count === 1 ? '' : 's'}`
+}
+
+function handleImport(payload: { projects: Project[]; mode: ProjectImportMode }): void {
+  dragActive.value = false
+  dragDepth = 0
+
+  try {
+    const { added, skipped } = projectListStore.importProjects(payload.projects, payload.mode)
+    importOpen.value = false
+
+    if (payload.mode === 'replace') {
+      toast.success(`Vault replaced with ${countLabel(added)}`)
+    } else if (skipped > 0) {
+      toast.success(`Imported ${countLabel(added)}; skipped ${skipped} already in your vault`)
+    } else {
+      toast.success(`Imported ${countLabel(added)}`)
+    }
+  } catch (error) {
+    const quotaReached = error instanceof DOMException
+      && (error.name === 'QuotaExceededError' || error.name === 'NS_ERROR_DOM_QUOTA_REACHED')
+    toast.error(
+      quotaReached
+        ? 'Not enough browser storage to import. Your vault was not changed.'
+        : 'Import failed. Your vault was not changed.',
+    )
+  }
+}
+
+function hasDraggedFiles(event: DragEvent): boolean {
+  return Array.from(event.dataTransfer?.types ?? []).includes('Files')
+}
+
+function onWindowDragEnter(event: DragEvent): void {
+  if (!hasDraggedFiles(event)) return
+  event.preventDefault()
+  dragDepth += 1
+  dragActive.value = true
+}
+
+function onWindowDragOver(event: DragEvent): void {
+  if (!hasDraggedFiles(event)) return
+  event.preventDefault()
+  dragActive.value = true
+}
+
+function onWindowDragLeave(event: DragEvent): void {
+  if (!hasDraggedFiles(event)) return
+  dragDepth = Math.max(0, dragDepth - 1)
+  if (dragDepth === 0) dragActive.value = false
+}
+
+function onWindowDrop(event: DragEvent): void {
+  if (!hasDraggedFiles(event)) return
+  event.preventDefault()
+  dragDepth = 0
+  dragActive.value = false
+
+  const file = event.dataTransfer?.files?.[0]
+  if (!file) return
+
+  importOpen.value = true
+  nextTick(() => {
+    void importDialogRef.value?.loadFile(file)
+  })
+}
+
+function onWindowDragEnd(): void {
+  dragDepth = 0
+  dragActive.value = false
+}
+
 function handleDuplicate(project: Project): void {
   const newId = projectListStore.duplicateProject(project.id)
   if (newId) {
@@ -424,6 +587,19 @@ function confirmDelete(): void {
 
 onMounted(() => {
   projectListStore.loadProjects()
+  window.addEventListener('dragenter', onWindowDragEnter)
+  window.addEventListener('dragover', onWindowDragOver)
+  window.addEventListener('dragleave', onWindowDragLeave)
+  window.addEventListener('drop', onWindowDrop)
+  window.addEventListener('dragend', onWindowDragEnd)
+})
+
+onUnmounted(() => {
+  window.removeEventListener('dragenter', onWindowDragEnter)
+  window.removeEventListener('dragover', onWindowDragOver)
+  window.removeEventListener('dragleave', onWindowDragLeave)
+  window.removeEventListener('drop', onWindowDrop)
+  window.removeEventListener('dragend', onWindowDragEnd)
 })
 </script>
 

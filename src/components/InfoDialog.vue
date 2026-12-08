@@ -59,7 +59,43 @@
                 <p class="text-xs text-muted-foreground leading-relaxed">
                   Enter your target deadline in hours under <span class="font-medium text-foreground">Desired
                     Completion
-                    Time (D)</span>. The tool calculates a Z-score and maps it to an on-time probability.
+                    Time (D)</span>. If you think in days, multiply by your hours per working day. The tool calculates
+                  a Z-score and maps it to an on-time probability.
+                </p>
+                <div class="mt-2 overflow-hidden rounded-md border border-border">
+                  <table class="w-full border-collapse text-[10px]">
+                    <thead class="bg-muted/60 text-muted-foreground">
+                      <tr>
+                        <th
+                          v-for="(column, index) in TARGET_DAY_TABLE.columns"
+                          :key="column"
+                          :class="['px-2 py-1 font-medium', index === 0 ? 'text-left' : 'text-right']"
+                        >
+                          {{ column }}
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr
+                        v-for="(row, rowIndex) in TARGET_DAY_TABLE.rows"
+                        :key="rowIndex"
+                        class="border-t border-border"
+                      >
+                        <td
+                          v-for="(cell, cellIndex) in row"
+                          :key="cellIndex"
+                          :class="['px-2 py-1', cellIndex === 0 ? 'text-left' : 'text-right font-mono tabular-nums']"
+                        >
+                          {{ cell }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+                <p class="text-[11px] text-muted-foreground leading-relaxed">
+                  Hours / day is a single setting (HOURS_PER_WORKDAY) — update it to your team's daily capacity and the
+                  totals follow it. Minutes are entered as decimals: 30 min = 0.5, 40 min = 0.67.
+                  Task estimates are summed sequentially — divide by team size if work runs in parallel.
                 </p>
               </div>
             </div>
@@ -246,6 +282,7 @@ import { Button } from '@/components/ui/button'
 import { ScrollArea } from '@/components/ui/scroll-area'
 import { Separator } from '@/components/ui/separator'
 import { Info } from 'lucide-vue-next'
+import { TARGET_DAY_TABLE } from '@/utils/helpExamples'
 
 const modelOpen = defineModel<boolean>({ required: true })
 </script>
