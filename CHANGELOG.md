@@ -1,5 +1,28 @@
 # Changelog
 
+## [1.4.0] - 2026-12-08
+
+### UI Improvements
+- Redesign the app logo and refresh preview screenshots
+- Add structured help content to tooltips with units, tables, numbered steps, and footnotes
+- Add estimate conversion examples and a days-to-hours table to the estimate and deadline help
+- Add estimate example tables and probability breakdown to the analysis tooltips
+- Add optional tooltip support to AnalysisMetricCard labels and tighten its layout and spacing
+- Add demo mode with ten seeded projects for screenshots and walkthroughs
+- Fix in-place task appends not appearing in the task table and mobile task list
+
+### Export & Import
+- Add project backup export as a versioned JSON archive from the Project Vault
+- Add Import Projects dialog with file picker or drag-and-drop, archive validation, and merge or replace modes
+- Add page-wide JSON drag-and-drop with a drop overlay that previews and imports the backup
+- Add `importProjects` store action that skips duplicate IDs on merge, replaces the vault on replace, and rolls back cleanly if storage fails
+- Add tests for archive validation, merge/replace/rollback, and task-list reactivity
+
+### Appbuilders Verification
+- Correct title casing and add the appbuilders meta tag for site verification
+
+---
+
 ## [1.3.0] - 2026-10-09
 
 ### Features
