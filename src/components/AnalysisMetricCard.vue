@@ -1,7 +1,15 @@
 <template>
   <div :class="containerClass">
-    <div :class="['font-mono text-[10px] tracking-widest uppercase', highlighted ? 'text-primary' : 'text-muted-foreground']">
-      {{ label }}
+    <div class="flex items-center gap-1.5">
+      <div :class="['font-mono text-[10px] tracking-widest uppercase', highlighted ? 'text-primary' : 'text-muted-foreground']">
+        {{ label }}
+      </div>
+      <HelpTooltip
+        v-if="tooltip"
+        :icon="HelpCircle"
+        v-bind="tooltip"
+        size="md"
+      />
     </div>
     <div :class="['tabular-nums mt-1', highlighted ? 'text-2xl font-black text-primary' : 'text-xl font-bold']">
       {{ value }}
@@ -14,12 +22,16 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
+import { HelpCircle } from 'lucide-vue-next'
+import type { HelpContent } from '@/types'
+import HelpTooltip from '@/components/HelpTooltip.vue'
 
 const props = defineProps<{
   label: string
   value: string
   subtitle: string
   highlighted?: boolean
+  tooltip?: HelpContent
 }>()
 
 const containerClass = computed(() =>
