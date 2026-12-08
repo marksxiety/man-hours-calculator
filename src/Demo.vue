@@ -125,8 +125,12 @@
                     <Label class="font-mono text-[10px] uppercase text-muted-foreground">Optimistic (O)</Label>
                     <HelpTooltip
                       :icon="Star"
-                      title="Best case scenario (in hours)"
-                      description="Minimum hours if everything goes perfectly. Accepts decimals (e.g. 1.5). Should be less than or equal to Most Likely. Used as the lower bound in the PERT formula."
+                      title="Best case (hours)"
+                      description="Best-case duration if everything goes smoothly. Keep it at or below your Most Likely estimate."
+                      unit="Hours, as a decimal"
+                      :table="OPTIMISTIC_EXAMPLES"
+                      footnote="Decimal hours only — not minutes or days."
+                      size="md"
                     />
                   </div>
                 </div>
@@ -148,8 +152,12 @@
                   <Label class="font-mono text-[10px] uppercase text-muted-foreground">Most Likely (M)</Label>
                   <HelpTooltip
                     :icon="Target"
-                    title="Realistic estimate (in hours)"
-                    description="Most probable hours to complete the task. Accepts decimals (e.g. 2.5). Should sit between Optimistic and Pessimistic. Weighted 4× in the PERT expected value."
+                    title="Realistic estimate (hours)"
+                    description="Your realistic, most probable duration. It should fall between your Optimistic and Pessimistic estimates."
+                    unit="Hours, as a decimal"
+                    :table="MOST_LIKELY_EXAMPLES"
+                    footnote="Decimal hours only — not minutes or days."
+                    size="md"
                   />
                 </div>
                 <NumberField
@@ -170,8 +178,12 @@
                   <Label class="font-mono text-[10px] uppercase text-muted-foreground">Pessimistic (P)</Label>
                   <HelpTooltip
                     :icon="AlertTriangle"
-                    title="Worst case scenario (in hours)"
-                    description="Maximum realistic hours if problems arise. Accepts decimals (e.g. 4). Should be greater than or equal to Most Likely — avoid extreme outliers. Upper bound in the PERT formula."
+                    title="Worst case (hours)"
+                    description="A realistic worst case that accounts for problems or delays. Keep it at or above your Most Likely estimate."
+                    unit="Hours, as a decimal"
+                    :table="PESSIMISTIC_EXAMPLES"
+                    footnote="Decimal hours only — not minutes or days."
+                    size="md"
                   />
                 </div>
                 <NumberField
@@ -230,8 +242,12 @@
                 </Label>
                 <HelpTooltip
                   :icon="CalendarClock"
-                  title="Target deadline (total project hours)"
-                  description="Your desired completion time for the whole project, in total hours (not a calendar date). Accepts decimals. Used to calculate the Z-score and on-time probability against the summed PERT estimate."
+                  title="Target deadline (total hours)"
+                  description="Your deadline for the whole project, entered as total hours — not a calendar date and not days. Convert days by multiplying them by your hours per working day."
+                  unit="Total hours"
+                  :table="TARGET_DAY_TABLE"
+                  footnote="Hours / day is a single setting (HOURS_PER_WORKDAY) — update it to your team's daily capacity and the totals follow it. Total is the sum of all task hours; divide by team size if work runs in parallel."
+                  size="md"
                 />
               </div>
               <NumberField
@@ -268,6 +284,7 @@
                 :value="`${projectStore.pertAnalysis.probability.toFixed(1)}%`"
                 subtitle="Based on Z-score lookup"
                 highlighted
+                :tooltip="probabilityHelp"
               />
             </div>
           </div>
@@ -419,7 +436,7 @@ import { ref, reactive, computed, onMounted, watch, nextTick } from 'vue'
 import { exportToExcel as exportWorkbook } from '@/utils/excel'
 import { exportToJson } from '@/utils/json'
 import { useRouter, useRoute } from 'vue-router'
-import type { NewTask, PERTTaskResult } from '@/types'
+import type { NewTask, PERTTaskResult, HelpContent } from '@/types'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -440,6 +457,7 @@ import { ChevronLeft, Download, RotateCcw, Info, Plus, Star, Target, AlertTriang
 import { useProjectStore } from '@/stores/projectStore'
 import { useProjectListStore } from '@/stores/projectListStore'
 import { validateEstimateOrder, estimateIssueMessage } from '@/utils/validateEstimates'
+import { OPTIMISTIC_EXAMPLES, MOST_LIKELY_EXAMPLES, PESSIMISTIC_EXAMPLES, TARGET_DAY_TABLE } from '@/utils/helpExamples'
 import { toast } from 'vue-sonner'
 
 const router = useRouter()
@@ -489,6 +507,21 @@ const canAdd = computed(() =>
   newTaskForm.pessimistic !== null &&
   estimateValidation.value.valid,
 )
+
+const probabilityHelp: HelpContent = {
+  title: 'Chance of finishing within D',
+  description:
+    'Probability that the project total lands at or below your Desired Completion Time. It is derived, not editable. Worked example with O = 2 h, M = 4 h, P = 8 h and D = 5 h:',
+  steps: [
+    { label: 'Expected', expression: '(2 + 4×4 + 8) ÷ 6 = 4.33 h' },
+    { label: 'Variance', expression: '((8 − 2) ÷ 6)² = 1.00' },
+    { label: 'Std dev', expression: '√1.00 = 1.00 h' },
+    { label: 'Z-score', expression: '(5 − 4.33) ÷ 1.00 = 0.67' },
+    { label: 'Result', expression: 'Φ(0.67) ≈ 74.8% on time' },
+  ],
+  footnote:
+    'One task shown — a real project sums the expected time and variance of every task. Aim for 80%+; under 50% means D is below the expected total.',
+}
 
 function resetTaskForm(): void {
   newTaskForm.taskName = ''
