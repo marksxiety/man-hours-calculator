@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, toRaw } from 'vue'
 import type { Project, StoredState } from '@/types'
+import type { ProjectImportMode } from '@/utils/projectArchive'
 import { readProjects, writeProjects } from '@/utils/persistence'
 
 export const useProjectListStore = defineStore('projectList', () => {
@@ -117,6 +118,31 @@ export const useProjectListStore = defineStore('projectList', () => {
     }
   }
 
+  /**
+   * Imports a validated archive. The write happens before the in-memory state is
+   * replaced, so a storage-quota failure leaves the vault untouched.
+   */
+  function importProjects(
+    incoming: Project[],
+    mode: ProjectImportMode,
+  ): { added: number; skipped: number } {
+    const existingIds = new Set(projects.value.map(p => p.id))
+    const candidates = mode === 'replace'
+      ? [...incoming]
+      : incoming.filter(p => !existingIds.has(p.id))
+    const next = mode === 'replace'
+      ? candidates
+      : [...projects.value, ...candidates]
+
+    writeProjects(next)
+    projects.value = next
+
+    return {
+      added: candidates.length,
+      skipped: incoming.length - candidates.length,
+    }
+  }
+
   return {
     projects,
     loadProjects,
@@ -132,5 +158,6 @@ export const useProjectListStore = defineStore('projectList', () => {
     deleteProject,
     createProjectWithId,
     hasProject,
+    importProjects,
   }
 })
