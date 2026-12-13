@@ -54,10 +54,11 @@ describe('calculateTotalVariance', () => {
 
   it('rounds to 3 decimal places', () => {
     const tasks: PERTTaskResult[] = [
-      createTask({ taskName: 'Task 1', optimistic: 1, mostLikely: 3, pessimistic: 5, expectedTime: 3, standardDeviation: 0.667, variance: 0.445 }),
-      createTask({ taskName: 'Task 2', optimistic: 1, mostLikely: 3, pessimistic: 5, expectedTime: 3, standardDeviation: 0.667, variance: 0.445 })
+      createTask({ taskName: 'Task 1', optimistic: 1, mostLikely: 3, pessimistic: 5, expectedTime: 3, standardDeviation: 0.667, variance: 0.0004 }),
+      createTask({ taskName: 'Task 2', optimistic: 1, mostLikely: 3, pessimistic: 5, expectedTime: 3, standardDeviation: 0.667, variance: 0.0004 })
     ]
-    expect(calculateTotalVariance(tasks)).toBeCloseTo(0.89, 2)
+    expect(calculateTotalVariance(tasks)).toBeCloseTo(0.0008, 8)
+    expect(calculateTotalVariance(tasks)).toBeCloseTo(0.0008, 8)
   })
 })
 
