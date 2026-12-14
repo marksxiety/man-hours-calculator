@@ -1,12 +1,11 @@
 # PERT MCP Server (`api/mcp.ts`)
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that exposes the Man-Hours Calculator's PERT math as an MCP tool. It runs as a single serverless endpoint at `/api/mcp` and reuses the same pure functions as the web app, so the AI and the website always produce the same numbers.
+An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that exposes the Man-Hours Calculator's PERT math as tools an AI client can call. It runs as a single serverless endpoint at `/api/mcp` and reuses the same pure functions as the web app, so the AI and the website always produce the same numbers.
 
 - **Transport:** Streamable HTTP (JSON-RPC 2.0 over HTTP POST)
 - **Endpoint:** `POST /api/mcp`
-- **Auth:** none (the tool only does math and stores nothing)
+- **Auth:** none (the tools only do math and store nothing)
 - **State:** stateless; nothing is saved between calls
-- **Tools:** one — `estimate_task`
 
 ---
 
@@ -28,31 +27,42 @@ From these, three values are derived per task:
 | Standard deviation (σ) | `(P - O) / 6` | How uncertain the task is. Small = well understood, large = unpredictable |
 | Variance (σ²) | `σ²` | Used to combine risk across tasks |
 
-### Beyond a single task
+For a **project** made of several tasks:
 
-The web app aggregates several tasks — it sums expected times, sums variances (standard deviations cannot be added, variances can), and derives a z-score and an on-time probability from the normal CDF. The MCP server exposes single-task math only.
+- Total expected time = sum of each task's E
+- Total variance = sum of each task's variance (standard deviations cannot be added, variances can)
+- Total σ = `√(total variance)`
+- Z-score = `(desiredTime - totalExpected) / totalσ`
+- On-time probability = the normal CDF of the Z-score, Φ(Z)
+
+Confidence ranges around the total expected time:
+
+| Range | Chance of finishing inside it |
+|---|---|
+| E ± 1σ | ~68% |
+| E ± 2σ | ~95% |
+| E ± 3σ | ~99.7% |
 
 ### Assumptions and limits
 
-- Results are only as good as the estimates. The tool never guesses values; they must come from the user.
+- Tasks are treated as **sequential and independent**. If tasks run in parallel, the summed total overestimates the duration.
+- Probabilities rely on a **normal approximation**, which works best with several tasks. For a single task it is rough.
+- Results are only as good as the estimates. The tools never guess estimates; they must come from the user.
 - All values use **one consistent time unit** (hours, days, ...). The server does not convert units.
 
 ---
 
 ## Tools
 
-`tools/list` returns one tool: `estimate_task`.
+Every tool rejects input unless `optimistic <= mostLikely <= pessimistic` and all values are `>= 0`.
 
-Input is validated in two stages:
+A **task** is:
 
-- **Shape** — `optimistic`, `mostLikely` and `pessimistic` must all be finite numbers `>= 0`. Enforced by the tool's input schema, so failures are caught by the SDK before the handler runs (see [Errors](#errors)).
-- **Order** — `optimistic <= mostLikely <= pessimistic`. Enforced inside the tool, so failures come back as an `isError` tool result.
+```json
+{ "name": "optional label", "optimistic": 2, "mostLikely": 5, "pessimistic": 14 }
+```
 
-Registered description:
-
-> Calculate expected time, standard deviation, and variance for one task. Requires optimistic <= mostLikely <= pessimistic.
-
-### `estimate_task`
+### 1. `estimate_task`
 
 PERT estimate for a single task.
 
@@ -81,159 +91,119 @@ PERT estimate for a single task.
 { "expectedTime": 6, "standardDeviation": 2, "variance": 4 }
 ```
 
-Results are returned twice: as `structuredContent`, which is validated against the tool's output schema, and as a `text` block containing the same JSON.
+### 2. `estimate_project`
 
----
+PERT estimate for a list of tasks, with totals and confidence ranges.
 
-## Errors
+**Input**
 
-Bad arguments never produce a JSON-RPC error envelope. Every failure comes back as a tool result with `isError: true`, so the client can read the reason and retry.
+| Field | Type | Description |
+|---|---|---|
+| `tasks` | task[] | One or more tasks (see the task shape above) |
 
-### Order violated
+**Output**
 
-`optimistic > mostLikely` or `mostLikely > pessimistic` throws a `RangeError` inside `estimateTask`, which `api/mcp.ts` converts into a tool result naming the broken rule:
-
-```json
-{
-  "isError": true,
-  "content": [{
-    "type": "text",
-    "text": "Optimistic (O) must be less than or equal to Most Likely (M)."
-  }]
-}
-```
-
-When both comparisons fail, the two sentences are joined with a single space:
-
-> Optimistic (O) must be less than or equal to Most Likely (M). Most Likely (M) must be less than or equal to Pessimistic (P).
-
-### Shape invalid
-
-A missing field, a string, a negative number, `NaN` or `Infinity` is rejected by the MCP SDK before the tool handler runs. `mcp-handler` reports that validation error as an `isError` result, prefixed and naming the offending field:
-
-```json
-{
-  "isError": true,
-  "content": [{
-    "type": "text",
-    "text": "Input validation error: Invalid arguments for tool estimate_task: optimistic: Optimistic estimate must be a non-negative number."
-  }]
-}
-```
-
-The text after the field name comes from `estimateTaskInputSchema`.
-
-### Other failures
-
-The handler wraps `estimateTask` in a `try`/`catch`, so any other thrown error is also returned as `isError: true`, with `Invalid estimates.` as the text when the thrown value is not an `Error`. Nothing is logged, so a bug in the math looks the same as bad input in the response.
-
----
-
-## Example conversation
-
-> **User:** One task: best case 2 days, likely 5, worst case 14. What should I plan for?
->
-> 1. The AI calls `estimate_task` with `{ "optimistic": 2, "mostLikely": 5, "pessimistic": 14 }`.
-> 2. It gets back `{ "expectedTime": 6, "standardDeviation": 2, "variance": 4 }`.
-> 3. It answers: plan for about 6 days, with roughly ±2 days of spread.
->
-> If the AI sends `optimistic: 5, mostLikely: 3`, the tool returns `isError` with "Optimistic (O) must be less than or equal to Most Likely (M).", so it can correct the numbers and retry.
-
----
-
-## Project layout
-
-```
-api/
-  mcp.ts                     registers estimate_task; maps thrown errors to isError
-  README.md
-src/utils/
-  calculateExpectedTime.ts
-  calculateStandardDeviation.ts
-  calculateVariance.ts
-  validateEstimates.ts       order rules and message text
-  constants.ts               PERT_WEIGHT_DIVISOR / PERT_SIGMA_DIVISOR
-  mcp/estimateTask.ts        input/output schemas + estimateTask()
-scripts/
-  mcp-server.ts              Hono dev server for api/mcp.ts
-```
-
-The `src/utils/` functions are plain TypeScript with no Vue or browser imports, so both the web app and `api/mcp.ts` import them. Order violations are thrown by the functions (`RangeError`) and converted to `isError` results by the catch-all in `api/mcp.ts`.
-
----
-
-## Running locally
-
-A Vite SPA does not serve the `api/` folder under `vite dev`, so run the MCP handler separately. The repo has a script for it:
-
-```bash
-npm run mcp        # scripts/mcp-server.ts → http://localhost:3001/api/mcp
-```
-
-Set `MCP_PORT` to change the port (default `3001`). Alternatively, `npx vercel dev` runs the app and `api/mcp.ts` together at `http://localhost:3000/api/mcp`.
-
-Then test with the MCP Inspector:
-
-```bash
-npx @modelcontextprotocol/inspector@latest
-```
-
-Choose the **Streamable HTTP** transport, enter the URL of whichever server you started, connect, and call `estimate_task`. Test both failure paths:
-
-| Input | Expected |
+| Field | Description |
 |---|---|
-| `{ "optimistic": 5, "mostLikely": 3, "pessimistic": 8 }` | `isError: true` — "Optimistic (O) must be less than or equal to Most Likely (M)." |
-| `{ "optimistic": -1, "mostLikely": 5, "pessimistic": 14 }` | `isError: true` — "Input validation error: Invalid arguments for tool estimate_task: optimistic: Optimistic estimate must be a non-negative number." |
+| `tasks[]` | Per-task `expectedTime`, `standardDeviation`, `variance` |
+| `totalExpectedTime` | Sum of expected times |
+| `totalVariance` | Sum of variances |
+| `totalStandardDeviation` | `√totalVariance` |
+| `confidenceIntervals` | 1σ, 2σ and 3σ ranges around the total |
 
-### Manual calls with curl
+**Example**
 
-```bash
-# list tools
-curl -X POST http://localhost:3001/api/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":1,"method":"tools/list"}'
-
-# call the tool
-curl -X POST http://localhost:3001/api/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"estimate_task","arguments":{"optimistic":2,"mostLikely":5,"pessimistic":14}}}'
+```json
+// input
+{
+  "tasks": [
+    { "name": "API integration", "optimistic": 2, "mostLikely": 5, "pessimistic": 14 },
+    { "name": "UI polish",       "optimistic": 3, "mostLikely": 3, "pessimistic": 9 }
+  ]
+}
+// output (abridged)
+{
+  "totalExpectedTime": 10,
+  "totalVariance": 5,
+  "totalStandardDeviation": 2.236,
+  "confidenceIntervals": {
+    "oneSigma":   [7.76, 12.24],
+    "twoSigma":   [5.53, 14.47],
+    "threeSigma": [3.29, 16.71]
+  }
+}
 ```
 
-The `Accept` header must list both content types, and the response may be framed as server-sent events (`data: {...}`).
+### 3. `on_time_probability`
 
----
+Probability of finishing the whole project within a target time.
 
-## Deployment
+**Input**
 
-The endpoint deploys with the rest of the repo through the Vercel Git integration; no separate project is needed.
+| Field | Type | Description |
+|---|---|---|
+| `tasks` | task[] | Tasks in the project |
+| `desiredTime` | number >= 0 | Target total duration, same unit as the tasks |
 
-- The SPA rewrite in `vercel.json` already excludes `/api`: `"source": "/:path((?!api/).*)"` to `"destination": "/index.html"`.
-- Preview deployments may sit behind Vercel deployment protection, which blocks unauthenticated requests. Use a bypass token or disable protection for testing.
+**Output**
 
-### Connecting a client
+| Field | Description |
+|---|---|
+| `totalExpectedTime` | Sum of expected times |
+| `totalVariance` | Sum of variances |
+| `zScore` | `(desiredTime - totalExpectedTime) / √totalVariance` |
+| `probability` | Chance of finishing within `desiredTime`, from 0 to 1 |
 
-Add the deployed URL as a remote MCP server in your client:
+**Example**
 
+```json
+// input: same two tasks as above
+{ "tasks": [ ... ], "desiredTime": 12 }
+// output
+{ "totalExpectedTime": 10, "totalVariance": 5, "zScore": 0.894, "probability": 0.814 }
 ```
-https://<your-app>.vercel.app/api/mcp
+
+Edge case: if total variance is 0 (every task has `O = P`) there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, impossible otherwise, and the tool says so instead of returning `Infinity` or `NaN`.
+
+### 4. `deadline_for_confidence`
+
+The inverse of `on_time_probability`: how much time to commit to for a desired confidence level.
+
+**Input**
+
+| Field | Type | Description |
+|---|---|---|
+| `tasks` | task[] | Tasks in the project |
+| `confidence` | number, `0 < c < 1` | Target confidence, e.g. `0.9` for 90% |
+
+**Output**
+
+| Field | Description |
+|---|---|
+| `totalExpectedTime` | Sum of expected times |
+| `totalStandardDeviation` | `√totalVariance` |
+| `zRequired` | Z-score for the requested confidence (inverse normal CDF) |
+| `recommendedTime` | `totalExpectedTime + zRequired × totalStandardDeviation` |
+
+**Example**
+
+```json
+// input: same two tasks, confidence 0.9
+{ "tasks": [ ... ], "confidence": 0.9 }
+// output
+{ "totalExpectedTime": 10, "totalStandardDeviation": 2.236, "zRequired": 1.2816, "recommendedTime": 12.87 }
 ```
 
-For example, in Claude Code:
+At `confidence: 0.95` the same tasks give `zRequired ≈ 1.645` and `recommendedTime ≈ 13.68`.
 
-```bash
-claude mcp add --transport http pert https://<your-app>.vercel.app/api/mcp
-```
+### 5. `get_pert_guide`
 
-(Check `claude mcp add --help` if the syntax differs in your version.)
+Returns explanatory text about PERT so the AI can answer "what does this mean?" questions from the project's own wording.
 
----
+**Input**
 
-## Dependencies
+| Field | Type | Description |
+|---|---|---|
+| `topic` | optional enum | `overview`, `formula`, `standard-deviation`, `variance`, `confidence-intervals`, `z-score`, `assumptions`, `glossary` |
 
-- `mcp-handler` ^2.5.0 (turns the server definition into a Web-standard request handler)
-- `@modelcontextprotocol/sdk` ^1.32.2
-- `zod` ^4.6.7 (input/output schemas)
-
-Check the `mcp-handler` documentation for the exact `registerTool` signature of the installed version.
+**Output:** plain text for the requested topic (the overview if no topic is given).
