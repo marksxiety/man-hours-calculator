@@ -59,6 +59,7 @@ describe('estimateTaskInputSchema', () => {
     expect(issues[0]).toMatchObject({
       code: 'too_small',
       path: ['optimistic'],
+      message: 'Optimistic estimate must be a non-negative number.',
     })
   })
 

@@ -5,14 +5,14 @@ import { calculateVariance } from '../calculateVariance';
 import { estimateIssueMessage, validateEstimateOrder } from '../validateEstimates';
 
 export const estimateTaskInputSchema = z.object({
-    optimistic: z.number().finite().nonnegative({
-        message: 'Optimistic estimate must be a non-negative number.',
+    optimistic: z.number().nonnegative({
+        error: 'Optimistic estimate must be a non-negative number.',
     }),
-    mostLikely: z.number().finite().nonnegative({
-        message: 'Most likely estimate must be a non-negative number.',
+    mostLikely: z.number().nonnegative({
+        error: 'Most likely estimate must be a non-negative number.',
     }),
-    pessimistic: z.number().finite().nonnegative({
-        message: 'Pessimistic estimate must be a non-negative number.',
+    pessimistic: z.number().nonnegative({
+        error: 'Pessimistic estimate must be a non-negative number.',
     }),
 });
 
