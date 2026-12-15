@@ -46,11 +46,11 @@ const toTaskResult = (task: TaskInput, index: number): PERTTaskResult => {
 }
 
 const toOutputTask = (task: PERTTaskResult): TaskEstimateOutput => ({
-    ...task,
+    ...(task.taskName ? { name: task.taskName } : {}),
     expectedTime: task.expectedTime,
     standardDeviation: task.standardDeviation,
     variance: task.variance,
-})
+});
 
 const intervalAround = (center: number, sigma: number, multiplier: number): [number, number] => [
     center - multiplier * sigma,
