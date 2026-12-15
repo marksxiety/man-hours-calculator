@@ -1,30 +1,13 @@
-import { z } from 'zod';
+import type { EstimateTaskInput, EstimateTaskOutput } from './schemas';
 import { calculateExpectedTime } from '../calculateExpectedTime';
 import { calculateStandardDeviation } from '../calculateStandardDeviation';
 import { calculateVariance } from '../calculateVariance';
 import { estimateIssueMessage, validateEstimateOrder } from '../validateEstimates';
 
-export const estimateTaskInputSchema = z.object({
-    optimistic: z.number().nonnegative({
-        error: 'Optimistic estimate must be a non-negative number.',
-    }),
-    mostLikely: z.number().nonnegative({
-        error: 'Most likely estimate must be a non-negative number.',
-    }),
-    pessimistic: z.number().nonnegative({
-        error: 'Pessimistic estimate must be a non-negative number.',
-    }),
-});
 
-export const estimateTaskOutputSchema = z.object({
-    expectedTime: z.number().finite(),
-    standardDeviation: z.number().finite(),
-    variance: z.number().finite(),
-});
-
-export type EstimateTaskInput = z.infer<typeof estimateTaskInputSchema>;
-export type EstimateTaskOutput = z.infer<typeof estimateTaskOutputSchema>;
-
+// PERT estimate for a SINGLE task only
+// Derived from expected time, standard deviation, and variance calculations 
+// From the three-point estimation technique (optimistic, most likely, pessimistic)
 export function estimateTask(input: EstimateTaskInput): EstimateTaskOutput {
     const validation = validateEstimateOrder(
         input.optimistic,
@@ -40,14 +23,18 @@ export function estimateTask(input: EstimateTaskInput): EstimateTaskOutput {
         taskName: '',
         milestone: '',
         description: '',
-        ...input,
+        optimistic: input.optimistic,
+        mostLikely: input.mostLikely,
+        pessimistic: input.pessimistic,
     };
 
     const standardDeviation = calculateStandardDeviation(task);
+    const expectedTime = calculateExpectedTime(task);
+    const variance = calculateVariance(standardDeviation);
 
     return {
-        expectedTime: calculateExpectedTime(task),
+        expectedTime,
         standardDeviation,
-        variance: calculateVariance(standardDeviation),
+        variance,
     };
 }
