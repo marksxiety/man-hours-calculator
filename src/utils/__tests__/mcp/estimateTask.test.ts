@@ -3,7 +3,7 @@ import {
   estimateTask,
   estimateTaskInputSchema,
   estimateTaskOutputSchema,
-} from '../../mcp/estimateTask'
+} from '../../mcp'
 
 const validEstimate = { optimistic: 2, mostLikely: 5, pessimistic: 14 }
 
