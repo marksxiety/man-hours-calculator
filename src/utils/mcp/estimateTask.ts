@@ -4,10 +4,15 @@ import { calculateStandardDeviation } from '../calculateStandardDeviation';
 import { calculateVariance } from '../calculateVariance';
 import { estimateIssueMessage, validateEstimateOrder } from '../validateEstimates';
 
-
-// PERT estimate for a SINGLE task only
-// Derived from expected time, standard deviation, and variance calculations 
-// From the three-point estimation technique (optimistic, most likely, pessimistic)
+/**
+ * PERT estimate for a single task.
+ *
+ * Derives expected time, standard deviation and variance from the three-point
+ * estimate (optimistic / most likely / pessimistic).
+ *
+ * @throws RangeError when the estimates are out of order, i.e.
+ *   optimistic > mostLikely or mostLikely > pessimistic.
+ */
 export function estimateTask(input: EstimateTaskInput): EstimateTaskOutput {
     const validation = validateEstimateOrder(
         input.optimistic,

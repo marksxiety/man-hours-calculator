@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+/** Input/output contract for the `estimate_task` MCP tool. */
 export const estimateTaskInputSchema = z.object({
     optimistic: z.number().nonnegative({
         error: 'Optimistic estimate must be a non-negative number.',

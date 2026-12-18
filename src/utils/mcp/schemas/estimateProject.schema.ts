@@ -1,5 +1,6 @@
 import { z } from 'zod';
 
+/** Input/output contract for the `estimate_project` MCP tool. */
 const rangeSchema = z.tuple([z.number().finite(), z.number().finite()]);
 
 export const taskInputSchema = z.object({

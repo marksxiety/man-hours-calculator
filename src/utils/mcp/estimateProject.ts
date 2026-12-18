@@ -1,4 +1,3 @@
-import type { PERTTaskResult } from '@/types';
 import { calculateExpectedTime } from '../calculateExpectedTime';
 import { calculateStandardDeviation } from '../calculateStandardDeviation';
 import { calculateVariance } from '../calculateVariance';
@@ -11,7 +10,14 @@ import type {
     TaskInput,
 } from './schemas';
 
-const toTaskResult = (task: TaskInput, index: number): PERTTaskResult => { 
+/**
+ * Computes the PERT result for one project task.
+ *
+ * @param index Zero-based position, used only to identify the task in errors.
+ * @throws RangeError when this task's estimates are out of order; the message is
+ *   prefixed with `Task N (name)` so a failing task in a batch is identifiable.
+ */
+const buildTaskResult = (task: TaskInput, index: number): TaskEstimateOutput => {
     const validation = validateEstimateOrder(
         task.optimistic,
         task.mostLikely,
@@ -24,6 +30,9 @@ const toTaskResult = (task: TaskInput, index: number): PERTTaskResult => {
         throw new RangeError(`${label}: ${message}`);
     }
 
+    // The shared calculators take a full NewTask (name, milestone, description),
+    // but an MCP task carries only the three numbers. The unused fields stay
+    // empty; nothing reads them.
     const base = {
         taskName: task.name ?? '',
         milestone: '',
@@ -31,41 +40,45 @@ const toTaskResult = (task: TaskInput, index: number): PERTTaskResult => {
         optimistic: task.optimistic,
         mostLikely: task.mostLikely,
         pessimistic: task.pessimistic,
-    }
+    };
 
     const standardDeviation = calculateStandardDeviation(base);
-    const expectedTime = calculateExpectedTime(base);
-    const variance = calculateVariance(standardDeviation);
 
     return {
-        ...base,
-        expectedTime,
+        ...(task.name ? { name: task.name } : {}),
+        expectedTime: calculateExpectedTime(base),
         standardDeviation,
-        variance,
+        variance: calculateVariance(standardDeviation),
     };
-}
+};
 
-const toOutputTask = (task: PERTTaskResult): TaskEstimateOutput => ({
-    ...(task.taskName ? { name: task.taskName } : {}),
-    expectedTime: task.expectedTime,
-    standardDeviation: task.standardDeviation,
-    variance: task.variance,
-});
-
+/**
+ * Symmetric range of `multiplier` standard deviations around `center`
+ * (1σ ≈ 68%, 2σ ≈ 95%, 3σ ≈ 99.7% for a normal distribution).
+ */
 const intervalAround = (center: number, sigma: number, multiplier: number): [number, number] => [
     center - multiplier * sigma,
     center + multiplier * sigma,
 ];
 
+/**
+ * PERT estimate for a whole project.
+ *
+ * Sums the per-task expected times and variances (standard deviations cannot be
+ * added), takes the square root for the project sigma, and derives the
+ * 1σ / 2σ / 3σ confidence ranges around the total expected time.
+ *
+ * @throws RangeError when any task's estimates are out of order.
+ */
 export function estimateProject(input: EstimateProjectInput): EstimateProjectOutput {
-    const results = input.tasks.map(toTaskResult);
+    const tasks = input.tasks.map(buildTaskResult);
 
-    const totalExpectedTime = calculateTotalExpectedTime(results);
-    const totalVariance = calculateTotalVariance(results);
+    const totalExpectedTime = calculateTotalExpectedTime(tasks);
+    const totalVariance = calculateTotalVariance(tasks);
     const totalStandardDeviation = Math.sqrt(totalVariance);
 
     return {
-        tasks: results.map(toOutputTask),
+        tasks,
         totalExpectedTime,
         totalVariance,
         totalStandardDeviation,
