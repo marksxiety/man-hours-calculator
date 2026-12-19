@@ -10,9 +10,13 @@ import {
     onTimeProbability,
     onTimeProbabilityInputSchema,
     onTimeProbabilityOutputSchema,
+    deadlineForProbability,
+    deadlineForProbabilityInputSchema,
+    deadlineForProbabilityOutputSchema,
     type EstimateTaskInput,
     type EstimateProjectInput,
     type OnTimeProbabilityInput,
+    type DeadlineForProbabilityInput,
 } from '../src/utils/mcp';
 
 const toToolResult = <T extends Record<string, unknown>>(
@@ -70,6 +74,18 @@ const handler = createMcpHandler((server) => {
         },
         (input: OnTimeProbabilityInput): CallToolResult =>
             toToolResult(() => onTimeProbability(input)),
+    );
+
+    server.registerTool(
+        'deadline_for_probability',
+        {
+            description:
+                'Given project task estimates (O, M, P) and a target probability, returns the total project duration needed to finish on time with that probability, using the PERT normal approximation. Inverse of on_time_probability. The approximation is less accurate for projects with only a few tasks.',
+            inputSchema: deadlineForProbabilityInputSchema,
+            outputSchema: deadlineForProbabilityOutputSchema,
+        },
+        (input: DeadlineForProbabilityInput): CallToolResult =>
+            toToolResult(() => deadlineForProbability(input)),
     );
 });
 
