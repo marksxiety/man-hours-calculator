@@ -21,3 +21,12 @@ export type {
     OnTimeProbabilityInput,
     OnTimeProbabilityOutput,
 } from './onTimeProbability.schema';
+
+export {
+    deadlineForProbabilityInputSchema,
+    deadlineForProbabilityOutputSchema,
+} from './deadlineForProbability.schema';
+export type {
+    DeadlineForProbabilityInput,
+    DeadlineForProbabilityOutput,
+} from './deadlineForProbability.schema';
