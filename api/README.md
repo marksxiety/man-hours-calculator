@@ -151,8 +151,9 @@ Probability of finishing the whole project within a target time.
 |---|---|
 | `totalExpectedTime` | Sum of expected times |
 | `totalVariance` | Sum of variances |
-| `zScore` | `(desiredTime - totalExpectedTime) / √totalVariance` |
+| `zScore` | `(desiredTime - totalExpectedTime) / √totalVariance`, or `null` when total variance is 0 |
 | `probability` | Chance of finishing within `desiredTime`, from 0 to 1 |
+| `note` | optional; present only when total variance is 0, explaining why the result is certain or impossible |
 
 **Example**
 
@@ -163,7 +164,7 @@ Probability of finishing the whole project within a target time.
 { "totalExpectedTime": 10, "totalVariance": 5, "zScore": 0.894, "probability": 0.814 }
 ```
 
-Edge case: if total variance is 0 (every task has `O = P`) there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, impossible otherwise, and the tool says so instead of returning `Infinity` or `NaN`.
+Edge case: if total variance is 0 (every task has `O = P`) there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, impossible otherwise — the tool returns `zScore: null`, `probability` of 1 or 0, and a `note` explaining why, instead of returning `Infinity` or `NaN`.
 
 ### 4. `deadline_for_confidence`
 
