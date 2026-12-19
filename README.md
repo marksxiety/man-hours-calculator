@@ -1,4 +1,6 @@
-<h1 align="center">Man-Hours Calculator</h1>
+<p align="center">
+  <img src="./public/man-hrs-banner.png" alt="Man-Hours Calculator" width="600" />
+</p>
 
 <p align="center">
   <a href="https://github.com/marksxiety/man-hours-calculator/actions/workflows/tests.yml">
@@ -10,7 +12,13 @@
   <a href="https://github.com/marksxiety/man-hours-calculator/actions/workflows/lints.yml">
     <img src="https://github.com/marksxiety/man-hours-calculator/actions/workflows/lints.yml/badge.svg" alt="Lint">
   </a>
-  <a href="https://github.com/marksxiety/man-hours-calculator/blob/main/LICENSE">
+</p>
+
+<p align="center">
+  <a href="https://github.com/marksxiety/man-hours-calculator/releases/latest">
+    <img src="https://img.shields.io/github/v/release/marksxiety/man-hours-calculator?label=latest%20release" alt="Release">
+  </a>
+  <a href="./LICENSE">
     <img src="https://img.shields.io/badge/License-MIT-yellow.svg" alt="MIT License">
   </a>
 </p>
@@ -21,53 +29,64 @@ Every developer has quoted a task off gut feeling and paid for it later. **Man-H
 
 ---
 
-## The Problem With Single-Number Estimates
+## Goals
 
-A single-number estimate hides a lie: it pretends you're certain about something you're not. It doesn't distinguish between a task you've done a hundred times and one with three unknown dependencies buried inside it. When reality diverges from that one number, there's no data trail to explain why — just a missed deadline and an uncomfortable conversation.
+To eliminate **Estimation Debt** by applying a mathematical approach to quoting that accounts for uncertainty — giving developers and stakeholders the same transparent, defensible number to plan around.
 
-PERT fixes this by asking a different question. Instead of "how long will this take?", it asks **"what are the best case, worst case, and most likely case — and how confident are we, really?"**
-
-## The PERT Methodology
-
-The core of this system is the three-point estimation technique. Instead of providing a single number, developers provide three distinct data points for every task:
-
-1. **Optimistic (O):** The "perfect world" scenario — no blockers or surprises.
-2. **Most Likely (M):** The most realistic, frequent outcome under normal conditions.
-3. **Pessimistic (P):** The "worst-case" scenario — unexpected bugs or hidden dependencies.
-
-### The Weighted Average (Expected Duration)
-
-The system calculates Expected Duration (E) using a weighted average that deliberately leans toward the most likely estimate while still accounting for outliers:
-
-$$E = \frac{O + 4M + P}{6}$$
-
-The "4M" weight reflects real-world behavior: outcomes cluster around what is most likely. Pure averages treat all scenarios equally, which often overestimates uncertainty. This formula keeps the estimate grounded while acknowledging the "tails" of risk.
-
----
-
-## Features and Interface
-
-- **Real-Time Computation:** All calculations update instantly as you type, including task-level duration, standard deviation, and project-level variance.
-- **Probability Analysis:** Calculates the statistical chance of finishing by a target deadline based on accumulated project variance.
-- **Developer Feedback Loop:** Lets you self-correct unrealistic estimates by seeing the mathematical impact of your inputs immediately.
-- **Modern Tech Stack:** Built with Vue 3, TypeScript, Vite, and TailwindCSS for a high-performance experience.
+- **Real-time computation:** Updates expected duration, standard deviation, and variance as you enter estimates.
+- **Probability analysis:** Shows the chance of finishing within a target deadline based on accumulated project variance.
+- **Developer feedback loop:** Makes the mathematical impact of each estimate visible so unrealistic inputs can be corrected early.
 
 ---
 
 ## Understanding the Math
 
+The calculator uses **PERT three-point estimation**. Instead of providing a single number, you provide three estimates for every task:
+
+1. **Optimistic (O):** The "perfect world" scenario — no blockers or surprises.
+2. **Most Likely (M):** The most realistic, frequent outcome under normal conditions.
+3. **Pessimistic (P):** The "worst-case" scenario — unexpected bugs or hidden dependencies.
+
+### Expected Duration (E)
+
+The expected duration is a weighted average that leans toward the most likely estimate while still accounting for the optimistic and pessimistic outcomes:
+
+$$E = \frac{O + 4M + P}{6}$$
+
+The `4M` weight reflects real-world behavior: outcomes cluster around what is most likely. Pure averages treat all scenarios equally, which often overestimates uncertainty.
+
 ### Standard Deviation (σ)
 
-A measure of "spread" — how far apart your best and worst-case guesses are.
+Standard deviation measures the spread between the optimistic and pessimistic estimates:
 
-Formula: $$\sigma = \frac{P - O}{6}$$
+$$\sigma = \frac{P - O}{6}$$
 
-- **Small σ:** Signals high confidence; the task is well-understood.
+- **Small σ:** Signals high confidence; the task is well understood.
 - **Large σ:** Acts as a warning sign; the task is unpredictable or poorly scoped.
 
 ### Variance (σ²)
 
-Variance is the key to project-level uncertainty. While you cannot add standard deviations together, variances can be summed to find the total project risk. Higher cumulative variance means a wider, less predictable delivery window.
+Variance is the key to project-level uncertainty:
+
+$$\sigma^2 = \left(\frac{P - O}{6}\right)^2$$
+
+While standard deviations cannot be added together, variances can. For a project made of sequential, independent tasks:
+
+$$E_{\text{project}} = \sum_i E_i \qquad \sigma^2_{\text{project}} = \sum_i \sigma^2_i \qquad \sigma_{\text{project}} = \sqrt{\sigma^2_{\text{project}}}$$
+
+Higher cumulative variance means a wider, less predictable delivery window.
+
+### On-Time Probability
+
+For a target deadline $T$, the on-time probability is the normal CDF $\Phi(Z)$ of the standard score:
+
+$$Z = \frac{T - E_{\text{project}}}{\sigma_{\text{project}}}$$
+
+To find the duration needed for a target probability $p$, invert the same model:
+
+$$T_p = E_{\text{project}} + \Phi^{-1}(p)\,\sigma_{\text{project}}$$
+
+These probabilities rely on a normal approximation, which works best with several tasks. For a single task, the result is rough.
 
 ### Confidence Intervals
 
@@ -84,18 +103,22 @@ Variance is the key to project-level uncertainty. While you cannot add standard 
 - **PERT:** Program Evaluation and Review Technique — a statistical tool used in project management.
 - **Estimation Debt:** The accumulated cost of optimistic guesses that ignore technical reality.
 - **Sigma (σ):** A statistical term for Standard Deviation; used here to represent task-level risk.
+- **Variance (σ²):** The square of standard deviation; project variances are summed to measure total uncertainty.
 - **Expected Duration (E):** The final number used for planning, derived from the weighted PERT formula.
 
 ---
 
-## Documentation Links
+## Links
 
 - [Getting Started](./docs/getting-started.md) — Setup and installation.
 - [Usage Guide](./docs/usage.md) — How to use the app effectively.
 - [Testing Guide](./docs/tests.md) — Unit testing and build verification.
+- [MCP Server Reference](./api/README.md) — MCP server details, tool reference, and example prompts.
 
 ---
 
-## Project Goal
+## MIT License
 
-To eliminate **Estimation Debt** by applying a mathematical approach to quoting that accounts for uncertainty — giving developers and stakeholders the same transparent, defensible number to plan around.
+Licensed under the [MIT License](./LICENSE).
+
+Copyright (c) 2026 marksxiety
