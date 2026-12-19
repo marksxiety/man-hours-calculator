@@ -13,6 +13,9 @@ import {
     deadlineForProbability,
     deadlineForProbabilityInputSchema,
     deadlineForProbabilityOutputSchema,
+    getPertGuide,
+    getPertGuideInputSchema,
+    getPertGuideOutputSchema,
     type EstimateTaskInput,
     type EstimateProjectInput,
     type OnTimeProbabilityInput,
@@ -86,6 +89,17 @@ const handler = createMcpHandler((server) => {
         },
         (input: DeadlineForProbabilityInput): CallToolResult =>
             toToolResult(() => deadlineForProbability(input)),
+    );
+
+    server.registerTool(
+        'get_pert_guide',
+        {
+            description:
+                'Returns a reference guide to PERT three-point estimation as implemented by this server: formulas, assumptions, and which tool to call for which question. Call this first if unsure how to use the other tools.',
+            inputSchema: getPertGuideInputSchema,
+            outputSchema: getPertGuideOutputSchema,
+        },
+        (): CallToolResult => toToolResult(() => getPertGuide()),
     );
 });
 
