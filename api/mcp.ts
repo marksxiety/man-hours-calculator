@@ -7,8 +7,12 @@ import {
     estimateProject,
     estimateProjectInputSchema,
     estimateProjectOutputSchema,
+    onTimeProbability,
+    onTimeProbabilityInputSchema,
+    onTimeProbabilityOutputSchema,
     type EstimateTaskInput,
     type EstimateProjectInput,
+    type OnTimeProbabilityInput,
 } from '../src/utils/mcp';
 
 const toToolResult = <T extends Record<string, unknown>>(
@@ -54,6 +58,18 @@ const handler = createMcpHandler((server) => {
         },
         (input: EstimateProjectInput): CallToolResult =>
             toToolResult(() => estimateProject(input)),
+    );
+
+    server.registerTool(
+        'on_time_probability',
+        {
+            description:
+                'Probability of finishing the whole project within a target time, using the normal approximation. Every task must satisfy optimistic <= mostLikely <= pessimistic.',
+            inputSchema: onTimeProbabilityInputSchema,
+            outputSchema: onTimeProbabilityOutputSchema,
+        },
+        (input: OnTimeProbabilityInput): CallToolResult =>
+            toToolResult(() => onTimeProbability(input)),
     );
 });
 
