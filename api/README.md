@@ -166,16 +166,16 @@ Probability of finishing the whole project within a target time.
 
 Edge case: if total variance is 0 (every task has `O = P`) there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, impossible otherwise — the tool returns `zScore: null`, `probability` of 1 or 0, and a `note` explaining why, instead of returning `Infinity` or `NaN`.
 
-### 4. `deadline_for_confidence`
+### 4. `deadline_for_probability`
 
-The inverse of `on_time_probability`: how much time to commit to for a desired confidence level.
+Given project task estimates (O, M, P) and a target probability, returns the total project duration needed to finish on time with that probability, using the PERT normal approximation. Inverse of `on_time_probability`. The approximation is less accurate for projects with only a few tasks.
 
 **Input**
 
 | Field | Type | Description |
 |---|---|---|
 | `tasks` | task[] | Tasks in the project |
-| `confidence` | number, `0 < c < 1` | Target confidence, e.g. `0.9` for 90% |
+| `targetProbability` | number, `0 < p < 1` | The probability that the whole project finishes by the required time (`0.9` = 90%) |
 
 **Output**
 
@@ -183,19 +183,19 @@ The inverse of `on_time_probability`: how much time to commit to for a desired c
 |---|---|
 | `totalExpectedTime` | Sum of expected times |
 | `totalStandardDeviation` | `√totalVariance` |
-| `zRequired` | Z-score for the requested confidence (inverse normal CDF) |
-| `recommendedTime` | `totalExpectedTime + zRequired × totalStandardDeviation` |
+| `zRequired` | Z-score for the requested target probability (inverse normal CDF) |
+| `requiredTime` | `totalExpectedTime + zRequired × totalStandardDeviation` |
 
 **Example**
 
 ```json
-// input: same two tasks, confidence 0.9
-{ "tasks": [ ... ], "confidence": 0.9 }
+// input: same two tasks, targetProbability 0.9
+{ "tasks": [ ... ], "targetProbability": 0.9 }
 // output
-{ "totalExpectedTime": 10, "totalStandardDeviation": 2.236, "zRequired": 1.2816, "recommendedTime": 12.87 }
+{ "totalExpectedTime": 10, "totalStandardDeviation": 2.236, "zRequired": 1.2816, "requiredTime": 12.87 }
 ```
 
-At `confidence: 0.95` the same tasks give `zRequired ≈ 1.645` and `recommendedTime ≈ 13.68`.
+At `targetProbability: 0.95` the same tasks give `zRequired ≈ 1.645` and `requiredTime ≈ 13.68`.
 
 ### 5. `get_pert_guide`
 
