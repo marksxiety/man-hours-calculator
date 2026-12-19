@@ -1,60 +1,37 @@
-# PERT MCP Server (`api/mcp.ts`)
+# MCP Server API
 
-An [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that exposes the Man-Hours Calculator's PERT math as tools an AI client can call. It runs as a single serverless endpoint at `/api/mcp` and reuses the same pure functions as the web app, so the AI and the website always produce the same numbers.
+Man-Hours Calculator includes a local [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that exposes its PERT calculations to AI coding tools. AI clients can call the tools below over Streamable HTTP; the server reuses the same calculation functions as the web app.
 
+The underlying PERT model and formulas are documented in the root [Understanding the Math](../README.md#understanding-the-math) section.
+
+## Server
+
+- **Start:** `npm run mcp`
+- **Local URL:** `http://localhost:3001` (override with the `MCP_PORT` environment variable)
+- **Handler:** `api/mcp.ts` (local runner: `scripts/mcp-server.ts`)
 - **Transport:** Streamable HTTP (JSON-RPC 2.0 over HTTP POST)
-- **Endpoint:** `POST /api/mcp`
-- **Auth:** none (the tools only do math and store nothing)
+- **Auth:** none — no API key, account, or sign-in required
 - **State:** stateless; nothing is saved between calls
+
+Successful tool calls return both `structuredContent` and a JSON text content block. Invalid inputs return an error result (`isError: true`) with a text explanation.
+
+Any MCP client that supports Streamable HTTP can connect to the server URL.
 
 ---
 
-## What is PERT?
+## Example Prompts
 
-PERT (Program Evaluation and Review Technique) replaces a single-number estimate with a three-point estimate:
-
-| Term | Meaning |
-|---|---|
-| **O**, Optimistic | Best case: no blockers, no surprises |
-| **M**, Most likely | The realistic outcome under normal conditions |
-| **P**, Pessimistic | Worst case: unexpected bugs, hidden dependencies |
-
-From these, three values are derived per task:
-
-| Value | Formula | Meaning |
-|---|---|---|
-| Expected time (E) | `(O + 4M + P) / 6` | The number to use for planning |
-| Standard deviation (σ) | `(P - O) / 6` | How uncertain the task is. Small = well understood, large = unpredictable |
-| Variance (σ²) | `σ²` | Used to combine risk across tasks |
-
-For a **project** made of several tasks:
-
-- Total expected time = sum of each task's E
-- Total variance = sum of each task's variance (standard deviations cannot be added, variances can)
-- Total σ = `√(total variance)`
-- Z-score = `(desiredTime - totalExpected) / totalσ`
-- On-time probability = the normal CDF of the Z-score, Φ(Z)
-
-Confidence ranges around the total expected time:
-
-| Range | Chance of finishing inside it |
-|---|---|
-| E ± 1σ | ~68% |
-| E ± 2σ | ~95% |
-| E ± 3σ | ~99.7% |
-
-### Assumptions and limits
-
-- Tasks are treated as **sequential and independent**. If tasks run in parallel, the summed total overestimates the duration.
-- Probabilities rely on a **normal approximation**, which works best with several tasks. For a single task it is rough.
-- Results are only as good as the estimates. The tools never guess estimates; they must come from the user.
-- All values use **one consistent time unit** (hours, days, ...). The server does not convert units.
+- "Estimate a task with optimistic 2, most likely 5, and pessimistic 14."
+- "Summarize these project tasks: API integration 2/5/14, UI polish 3/3/9."
+- "What's the chance the project finishes within 12 days?"
+- "How many days do we need for a 90% chance of finishing on time?"
+- "Explain the PERT formulas, assumptions, and which tool to use."
 
 ---
 
 ## Tools
 
-Every tool rejects input unless `optimistic <= mostLikely <= pessimistic` and all values are `>= 0`.
+Every calculation tool rejects input unless `optimistic <= mostLikely <= pessimistic` and all values are `>= 0`. (`get_pert_guide` takes no input.)
 
 A **task** is:
 
@@ -64,7 +41,7 @@ A **task** is:
 
 ### 1. `estimate_task`
 
-PERT estimate for a single task.
+Returns the expected duration, standard deviation, and variance for a single task.
 
 **Input**
 
@@ -78,9 +55,9 @@ PERT estimate for a single task.
 
 | Field | Description |
 |---|---|
-| `expectedTime` | `(O + 4M + P) / 6` |
-| `standardDeviation` | `(P - O) / 6` |
-| `variance` | `standardDeviation²` |
+| `expectedTime` | Expected duration for the task |
+| `standardDeviation` | Standard deviation for the task |
+| `variance` | Squared standard deviation for the task |
 
 **Example**
 
@@ -93,7 +70,7 @@ PERT estimate for a single task.
 
 ### 2. `estimate_project`
 
-PERT estimate for a list of tasks, with totals and confidence ranges.
+Returns per-task results for a list of tasks, plus project totals and confidence ranges.
 
 **Input**
 
@@ -105,11 +82,11 @@ PERT estimate for a list of tasks, with totals and confidence ranges.
 
 | Field | Description |
 |---|---|
-| `tasks[]` | Per-task `expectedTime`, `standardDeviation`, `variance` |
+| `tasks[]` | Per-task `expectedTime`, `standardDeviation`, and `variance` |
 | `totalExpectedTime` | Sum of expected times |
-| `totalVariance` | Sum of variances |
-| `totalStandardDeviation` | `√totalVariance` |
-| `confidenceIntervals` | 1σ, 2σ and 3σ ranges around the total |
+| `totalVariance` | Sum of task variances |
+| `totalStandardDeviation` | Square root of total variance |
+| `confidenceIntervals` | 1σ, 2σ, and 3σ ranges around the total |
 
 **Example**
 
@@ -136,24 +113,24 @@ PERT estimate for a list of tasks, with totals and confidence ranges.
 
 ### 3. `on_time_probability`
 
-Probability of finishing the whole project within a target time.
+Returns the probability of finishing the whole project within a target duration.
 
 **Input**
 
 | Field | Type | Description |
 |---|---|---|
 | `tasks` | task[] | Tasks in the project |
-| `desiredTime` | number >= 0 | Target total duration, same unit as the tasks |
+| `desiredTime` | number >= 0 | Target total duration, in the same unit as the tasks |
 
 **Output**
 
 | Field | Description |
 |---|---|
 | `totalExpectedTime` | Sum of expected times |
-| `totalVariance` | Sum of variances |
-| `zScore` | `(desiredTime - totalExpectedTime) / √totalVariance`, or `null` when total variance is 0 |
+| `totalVariance` | Sum of task variances |
+| `zScore` | Standard score for `desiredTime`; `null` when total variance is 0 |
 | `probability` | Chance of finishing within `desiredTime`, from 0 to 1 |
-| `note` | optional; present only when total variance is 0, explaining why the result is certain or impossible |
+| `note` | Optional; present only when total variance is 0, explaining why the result is certain or impossible |
 
 **Example**
 
@@ -164,11 +141,11 @@ Probability of finishing the whole project within a target time.
 { "totalExpectedTime": 10, "totalVariance": 5, "zScore": 0.894, "probability": 0.814 }
 ```
 
-Edge case: if total variance is 0 (every task has `O = P`) there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, impossible otherwise — the tool returns `zScore: null`, `probability` of 1 or 0, and a `note` explaining why, instead of returning `Infinity` or `NaN`.
+**Edge case:** If total variance is 0 (every task has `O = P`), there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, and impossible otherwise. The tool returns `zScore: null`, a `probability` of 1 or 0, and a `note` explaining why, instead of returning `Infinity` or `NaN`.
 
 ### 4. `deadline_for_probability`
 
-Given project task estimates (O, M, P) and a target probability, returns the total project duration needed to finish on time with that probability, using the PERT normal approximation. Inverse of `on_time_probability`. The approximation is less accurate for projects with only a few tasks.
+Given project task estimates (O, M, P) and a target probability, returns the total project duration needed to finish on time with that probability. This is the inverse of `on_time_probability`; the normal approximation is less accurate for projects with only a few tasks.
 
 **Input**
 
@@ -182,9 +159,9 @@ Given project task estimates (O, M, P) and a target probability, returns the tot
 | Field | Description |
 |---|---|
 | `totalExpectedTime` | Sum of expected times |
-| `totalStandardDeviation` | `√totalVariance` |
-| `zRequired` | Z-score for the requested target probability (inverse normal CDF) |
-| `requiredTime` | `totalExpectedTime + zRequired × totalStandardDeviation` |
+| `totalStandardDeviation` | Square root of total variance |
+| `zRequired` | Standard score for the requested target probability |
+| `requiredTime` | Total duration needed to meet the target probability |
 
 **Example**
 
@@ -199,12 +176,53 @@ At `targetProbability: 0.95` the same tasks give `zRequired ≈ 1.645` and `requ
 
 ### 5. `get_pert_guide`
 
-Returns explanatory text about PERT so the AI can answer "what does this mean?" questions from the project's own wording.
+Returns a reference guide to PERT three-point estimation as implemented by this server: formulas, assumptions, and which tool to call for which question. Call this first if unsure how to use the other tools.
 
-**Input**
+**Input:** none (empty object).
 
-| Field | Type | Description |
-|---|---|---|
-| `topic` | optional enum | `overview`, `formula`, `standard-deviation`, `variance`, `confidence-intervals`, `z-score`, `assumptions`, `glossary` |
+**Output**
 
-**Output:** plain text for the requested topic (the overview if no topic is given).
+| Field | Description |
+|---|---|
+| `overview` | What PERT three-point estimation is |
+| `inputs` | Definitions of O, M, P, the `O <= M <= P` rule, and units |
+| `formulas` | Formula strings for expected time, standard deviation, variance, project totals, Z-score, probability, and target-probability inversion |
+| `tools` | One `{ name, useWhen }` entry per registered tool |
+| `assumptions` | Model assumptions and limits |
+| `example` | Worked example with real numbers matching the tool results |
+
+**Example response (abridged)**
+
+```json
+{
+  "overview": "PERT (Program Evaluation and Review Technique) replaces a single-point duration estimate...",
+  "formulas": {
+    "expectedTime": "...",
+    "standardDeviation": "...",
+    "variance": "..."
+  },
+  "tools": [
+    { "name": "estimate_task", "useWhen": "One task's expected time, standard deviation and variance from O, M and P..." },
+    { "name": "estimate_project", "useWhen": "Per-task results for a list of tasks plus project totals..." },
+    { "name": "on_time_probability", "useWhen": "Chance the whole project finishes within a desiredTime..." },
+    { "name": "deadline_for_probability", "useWhen": "Total project duration needed to reach a targetProbability..." },
+    { "name": "get_pert_guide", "useWhen": "This static reference..." }
+  ],
+  "assumptions": ["Tasks are summed as sequential...", "..."],
+  "example": {
+    "estimateTask": {
+      "input": { "optimistic": 2, "mostLikely": 5, "pessimistic": 14 },
+      "output": { "expectedTime": 6, "standardDeviation": 2, "variance": 4 }
+    }
+  }
+}
+```
+
+---
+
+## Behavior and Assumptions
+
+- Tasks are treated as **sequential and independent**. If tasks run in parallel, the summed total overestimates the duration.
+- Probabilities rely on a **normal approximation**, which works best with several tasks. For a single task it is rough.
+- Results are only as good as the estimates. The tools never guess estimates; they must come from the user.
+- All values use **one consistent time unit** (hours, days, ...). The server does not convert units.
