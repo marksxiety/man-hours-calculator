@@ -22,7 +22,7 @@
         and realistic guess, and get back a timeline backed by math, not vibes.
       </p>
 
-      <div class="flex items-center gap-6">
+      <div class="flex flex-wrap items-center gap-4">
         <Button
           size="lg"
           class="gap-2 font-mono group"
@@ -33,13 +33,23 @@
         </Button>
 
         <Button
-          variant="secondary"
+          variant="outline"
+          size="lg"
+          class="cursor-pointer gap-2 font-mono hover:border-primary"
+          @click="goToAgents"
+        >
+          <Bot class="w-4 h-4" />
+          For AI coding tools
+        </Button>
+
+        <Button
+          variant="outline"
           size="icon"
           as="a"
           href="https://github.com/marksxiety/man-hours-calculator"
           target="_blank"
           rel="noopener noreferrer"
-          class="border border-transparent hover:border-primary"
+          class="cursor-pointer border border-transparent hover:border-primary"
         >
           <Icon
             icon="mdi:github"
@@ -149,11 +159,12 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Separator } from '@/components/ui/separator'
-import { Shield, Clock, BarChart2, ArrowRight } from 'lucide-vue-next'
+import { Shield, Clock, BarChart2, ArrowRight, Bot } from 'lucide-vue-next'
 import { Icon } from '@iconify/vue'
 
 const router = useRouter()
 const goToDemo = () => router.push('/projects')
+const goToAgents = () => router.push('/agents')
 
 const steps = [
   {
