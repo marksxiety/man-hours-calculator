@@ -1,56 +1,5 @@
-import { calculateExpectedTime } from '../calculateExpectedTime';
-import { calculateStandardDeviation } from '../calculateStandardDeviation';
-import { calculateVariance } from '../calculateVariance';
-import { calculateTotalExpectedTime, calculateTotalVariance } from '../calculateTotals';
-import { estimateIssueMessage, validateEstimateOrder } from '../validateEstimates';
-import type {
-    EstimateProjectInput,
-    EstimateProjectOutput,
-    TaskEstimateOutput,
-    TaskInput,
-} from './schemas';
-
-/**
- * Computes the PERT result for one project task.
- *
- * @param index Zero-based position, used only to identify the task in errors.
- * @throws RangeError when this task's estimates are out of order; the message is
- *   prefixed with `Task N (name)` so a failing task in a batch is identifiable.
- */
-const buildTaskResult = (task: TaskInput, index: number): TaskEstimateOutput => {
-    const validation = validateEstimateOrder(
-        task.optimistic,
-        task.mostLikely,
-        task.pessimistic,
-    );
-
-    if (!validation.valid) {
-        const message = validation.issues.map(estimateIssueMessage).join(' ');
-        const label = `Task ${index + 1} (${task.name ?? 'Unnamed Task'})`;
-        throw new RangeError(`${label}: ${message}`);
-    }
-
-    // The shared calculators take a full NewTask (name, milestone, description),
-    // but an MCP task carries only the three numbers. The unused fields stay
-    // empty; nothing reads them.
-    const base = {
-        taskName: task.name ?? '',
-        milestone: '',
-        description: '',
-        optimistic: task.optimistic,
-        mostLikely: task.mostLikely,
-        pessimistic: task.pessimistic,
-    };
-
-    const standardDeviation = calculateStandardDeviation(base);
-
-    return {
-        ...(task.name ? { name: task.name } : {}),
-        expectedTime: calculateExpectedTime(base),
-        standardDeviation,
-        variance: calculateVariance(standardDeviation),
-    };
-};
+import { buildProjectTasks } from './projectTotals';
+import type { EstimateProjectInput, EstimateProjectOutput } from './schemas';
 
 /**
  * Symmetric range of `multiplier` standard deviations around `center`
@@ -71,11 +20,8 @@ const intervalAround = (center: number, sigma: number, multiplier: number): [num
  * @throws RangeError when any task's estimates are out of order.
  */
 export function estimateProject(input: EstimateProjectInput): EstimateProjectOutput {
-    const tasks = input.tasks.map(buildTaskResult);
-
-    const totalExpectedTime = calculateTotalExpectedTime(tasks);
-    const totalVariance = calculateTotalVariance(tasks);
-    const totalStandardDeviation = Math.sqrt(totalVariance);
+    const { tasks, totalExpectedTime, totalVariance, totalStandardDeviation } =
+        buildProjectTasks(input.tasks);
 
     return {
         tasks,
