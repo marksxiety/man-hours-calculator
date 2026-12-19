@@ -30,3 +30,12 @@ export type {
     DeadlineForProbabilityInput,
     DeadlineForProbabilityOutput,
 } from './deadlineForProbability.schema';
+
+export {
+    getPertGuideInputSchema,
+    getPertGuideOutputSchema,
+} from './getPertGuide.schema';
+export type {
+    GetPertGuideInput,
+    GetPertGuideOutput,
+} from './getPertGuide.schema';
