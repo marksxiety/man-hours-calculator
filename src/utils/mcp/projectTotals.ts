@@ -2,7 +2,7 @@ import { calculateExpectedTime } from '../calculateExpectedTime';
 import { calculateStandardDeviation } from '../calculateStandardDeviation';
 import { calculateVariance } from '../calculateVariance';
 import { calculateTotalExpectedTime, calculateTotalVariance } from '../calculateTotals';
-import { estimateIssueMessage, validateEstimateOrder } from '../validateEstimates';
+import { estimateIssueMessage, EstimateOrderError, validateEstimateOrder } from '../validateEstimates';
 import type { TaskEstimateOutput, TaskInput } from './schemas';
 
 export interface ProjectTotals {
@@ -29,7 +29,7 @@ const buildTaskResult = (task: TaskInput, index: number): TaskEstimateOutput => 
     if (!validation.valid) {
         const message = validation.issues.map(estimateIssueMessage).join(' ');
         const label = `Task ${index + 1} (${task.name ?? 'Unnamed Task'})`;
-        throw new RangeError(`${label}: ${message}`);
+        throw new EstimateOrderError(`${label}: ${message}`);
     }
 
     // The shared calculators take a full NewTask (name, milestone, description),
