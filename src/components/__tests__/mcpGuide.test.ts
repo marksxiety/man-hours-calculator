@@ -54,10 +54,11 @@ describe('McpGuide', () => {
     expect(wrapper.find('a[href="https://developers.openai.com/codex/mcp"]').exists()).toBe(true)
   })
 
-  it('lists example prompts with their matching tools', () => {
+  it('lists example prompts without tool keys', () => {
     const text = mountGuide().text()
 
     expect(text).toContain('Things to ask')
+    expect(text).toContain('Estimate a task with optimistic 2, most likely 5, and pessimistic 14.')
     for (const tool of [
       'estimate_task',
       'estimate_project',
@@ -65,7 +66,7 @@ describe('McpGuide', () => {
       'deadline_for_probability',
       'get_pert_guide',
     ]) {
-      expect(text).toContain(tool)
+      expect(text).not.toContain(tool)
     }
   })
 })
