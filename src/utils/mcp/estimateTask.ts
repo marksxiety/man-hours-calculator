@@ -2,7 +2,7 @@ import type { EstimateTaskInput, EstimateTaskOutput } from './schemas';
 import { calculateExpectedTime } from '../calculateExpectedTime';
 import { calculateStandardDeviation } from '../calculateStandardDeviation';
 import { calculateVariance } from '../calculateVariance';
-import { estimateIssueMessage, validateEstimateOrder } from '../validateEstimates';
+import { estimateIssueMessage, EstimateOrderError, validateEstimateOrder } from '../validateEstimates';
 
 /**
  * PERT estimate for a single task.
@@ -21,7 +21,7 @@ export function estimateTask(input: EstimateTaskInput): EstimateTaskOutput {
     );
 
     if (!validation.valid) {
-        throw new RangeError(validation.issues.map(estimateIssueMessage).join(' '));
+        throw new EstimateOrderError(validation.issues.map(estimateIssueMessage).join(' '));
     }
 
     const task = {
