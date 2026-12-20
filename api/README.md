@@ -7,8 +7,9 @@ The underlying PERT model and formulas are documented in the root [Understanding
 ## Server
 
 - **Start:** `npm run mcp`
-- **Local URL:** `http://localhost:3001` (override with the `MCP_PORT` environment variable)
-- **Handler:** `api/mcp.ts` (local runner: `scripts/mcp-server.ts`)
+- **Local URL:** `http://127.0.0.1:3001` (override with `MCP_PORT`; override the loopback bind with `MCP_HOST`)
+- **Local paths:** `/` and `/mcp`; other paths return 404
+- **Handler:** `api/mcp.ts` (implementation: `api/_handler.ts`; local runner: `scripts/mcp-server.ts`)
 - **Transport:** Streamable HTTP (JSON-RPC 2.0 over HTTP POST)
 - **Auth:** none — no API key, account, or sign-in required
 - **State:** stateless; nothing is saved between calls
@@ -16,6 +17,15 @@ The underlying PERT model and formulas are documented in the root [Understanding
 Successful tool calls return both `structuredContent` and a JSON text content block. Invalid inputs return an error result (`isError: true`) with a text explanation.
 
 Any MCP client that supports Streamable HTTP can connect to the server URL.
+
+### Request limits and errors
+
+- The handler accepts request bodies up to **1 MiB** and returns HTTP 413 with a JSON-RPC error when the limit is exceeded.
+- Project tools accept **1–1,000 tasks**. Task names may be up to **200 characters**.
+- Estimate values and `desiredTime` must be between **0 and 1,000,000,000,000**, inclusive. `targetProbability` must be strictly between 0 and 1.
+- Invalid tool arguments and invalid estimate ordering return MCP tool errors (`isError: true`). Unexpected calculation failures return a generic tool error; the detailed error is written to the server's runtime log.
+- Malformed HTTP/JSON-RPC requests receive an appropriate HTTP/JSON-RPC error. Internal handler failures return a generic internal-server error and are logged without including request arguments.
+- The local runner binds to `127.0.0.1` by default. It is intentionally not an authentication or rate-limiting layer; use hosting firewall controls if the public endpoint needs request-rate limits.
 
 ---
 
