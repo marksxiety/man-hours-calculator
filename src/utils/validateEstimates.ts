@@ -32,3 +32,11 @@ export function estimateIssueMessage(issue: EstimateIssue): string {
       return 'Most Likely (M) must be less than or equal to Pessimistic (P).'
   }
 }
+
+/** Expected user-correctable error for estimates supplied out of PERT order. */
+export class EstimateOrderError extends RangeError {
+  constructor(message: string) {
+    super(message)
+    this.name = 'EstimateOrderError'
+  }
+}
