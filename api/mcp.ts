@@ -1,5 +1,5 @@
-import { createMcpHandler } from 'mcp-handler';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { createMcpEndpoint, type McpToolSetup } from './_handler';
 import {
     estimateTask,
     estimateTaskInputSchema,
@@ -20,29 +20,55 @@ import {
     type EstimateProjectInput,
     type OnTimeProbabilityInput,
     type DeadlineForProbabilityInput,
+    EstimateOrderError,
 } from '../src/utils/mcp';
 
+const INTERNAL_TOOL_ERROR = 'Internal error while processing the request.';
+
+type OutputValidator = {
+    safeParse: (input: unknown) =>
+        | { success: true; data: unknown }
+        | { success: false; error: { message: string } };
+};
+
 const toToolResult = <T extends Record<string, unknown>>(
+    toolName: string,
+    outputSchema: OutputValidator,
     compute: () => T,
 ): CallToolResult => {
     try {
         const result = compute();
+        const text = JSON.stringify(result);
+        if (text === undefined) {
+            throw new TypeError('Tool result could not be serialized.');
+        }
+
+        const validation = outputSchema.safeParse(result);
+        if (!validation.success) {
+            throw new Error(`Tool output validation failed for ${toolName}: ${validation.error.message}`);
+        }
+
         return {
             structuredContent: result,
-            content: [{ type: 'text', text: JSON.stringify(result) }],
+            content: [{ type: 'text', text }],
         };
     } catch (error) {
+        if (error instanceof EstimateOrderError) {
+            return {
+                isError: true,
+                content: [{ type: 'text', text: error.message }],
+            };
+        }
+
+        console.error('[mcp] tool call failed:', toolName, error);
         return {
             isError: true,
-            content: [{
-                type: 'text',
-                text: error instanceof Error ? error.message : 'Invalid estimates.',
-            }],
+            content: [{ type: 'text', text: INTERNAL_TOOL_ERROR }],
         };
     }
 };
 
-const handler = createMcpHandler((server) => {
+const registerTools: McpToolSetup = (server) => {
     server.registerTool(
         'estimate_task',
         {
@@ -52,7 +78,7 @@ const handler = createMcpHandler((server) => {
             outputSchema: estimateTaskOutputSchema,
         },
         (input: EstimateTaskInput): CallToolResult =>
-            toToolResult(() => estimateTask(input)),
+            toToolResult('estimate_task', estimateTaskOutputSchema, () => estimateTask(input)),
     );
 
     server.registerTool(
@@ -64,7 +90,7 @@ const handler = createMcpHandler((server) => {
             outputSchema: estimateProjectOutputSchema,
         },
         (input: EstimateProjectInput): CallToolResult =>
-            toToolResult(() => estimateProject(input)),
+            toToolResult('estimate_project', estimateProjectOutputSchema, () => estimateProject(input)),
     );
 
     server.registerTool(
@@ -76,7 +102,7 @@ const handler = createMcpHandler((server) => {
             outputSchema: onTimeProbabilityOutputSchema,
         },
         (input: OnTimeProbabilityInput): CallToolResult =>
-            toToolResult(() => onTimeProbability(input)),
+            toToolResult('on_time_probability', onTimeProbabilityOutputSchema, () => onTimeProbability(input)),
     );
 
     server.registerTool(
@@ -88,7 +114,7 @@ const handler = createMcpHandler((server) => {
             outputSchema: deadlineForProbabilityOutputSchema,
         },
         (input: DeadlineForProbabilityInput): CallToolResult =>
-            toToolResult(() => deadlineForProbability(input)),
+            toToolResult('deadline_for_probability', deadlineForProbabilityOutputSchema, () => deadlineForProbability(input)),
     );
 
     server.registerTool(
@@ -99,8 +125,8 @@ const handler = createMcpHandler((server) => {
             inputSchema: getPertGuideInputSchema,
             outputSchema: getPertGuideOutputSchema,
         },
-        (): CallToolResult => toToolResult(() => getPertGuide()),
+        (): CallToolResult => toToolResult('get_pert_guide', getPertGuideOutputSchema, () => getPertGuide()),
     );
-});
+};
 
-export default { fetch: handler };
+export default createMcpEndpoint(registerTools);
