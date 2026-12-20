@@ -109,7 +109,7 @@
             class="mt-5"
           >
             <Card class="bg-card border-border">
-              <CardHeader class="pb-4">
+              <CardHeader class="pb-4 motion-safe:animate-tab-in">
                 <CardTitle class="text-base font-semibold">
                   {{ client.name }}
                 </CardTitle>
@@ -117,7 +117,7 @@
                   {{ client.summary }}
                 </CardDescription>
               </CardHeader>
-              <CardContent class="space-y-6">
+              <CardContent class="space-y-6 motion-safe:animate-tab-in">
                 <ol class="space-y-2 text-sm text-muted-foreground leading-relaxed list-decimal list-inside">
                   <li
                     v-for="step in client.steps"
@@ -186,13 +186,10 @@
             v-for="(item, i) in askExamples"
             :key="item.tool"
           >
-            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 py-4">
+            <div class="flex items-center justify-between gap-3 py-3">
               <p class="text-sm text-foreground leading-relaxed">
                 {{ item.prompt }}
               </p>
-              <code class="font-mono text-xs text-primary bg-primary/10 border border-primary/20 px-1.5 py-0.5 rounded-sm w-fit shrink-0">
-                {{ item.tool }}
-              </code>
             </div>
             <Separator v-if="i < askExamples.length - 1" />
           </template>
