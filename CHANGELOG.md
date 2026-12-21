@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.5.0] - 2026-12-20
+
+### MCP Integration
+- Expose PERT calculations to AI coding tools through tools for task and project estimates, on-time probability, deadline calculation, and PERT guidance
+- Provide actionable feedback for estimates outside PERT order and enforce limits on request size, task counts, estimate values, and task-name length
+- Add MCP setup guidance, a tool reference, and example prompts to the app and README
+
+---
+
 ## [1.4.0] - 2026-12-08
 
 ### UI Improvements

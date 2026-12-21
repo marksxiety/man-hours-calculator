@@ -2,6 +2,7 @@ import { createRouter, createWebHistory } from 'vue-router'
 import Home from '../Home.vue'
 import Demo from '../Demo.vue'
 import ProjectsList from '../ProjectsList.vue'
+import McpGuide from '../McpGuide.vue'
 import NotFound from '../NotFound.vue'
 
 const router = createRouter({
@@ -14,6 +15,10 @@ const router = createRouter({
     {
       path: '/projects',
       component: ProjectsList
+    },
+    {
+      path: '/agents',
+      component: McpGuide
     },
     {
       path: '/demo/:id',

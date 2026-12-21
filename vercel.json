@@ -1,7 +1,11 @@
 {
     "rewrites": [
         {
-            "source": "/(.*)",
+            "source": "/mcp",
+            "destination": "/api/mcp"
+        },
+        {
+            "source": "/:path((?!api/).*)",
             "destination": "/index.html"
         }
     ]

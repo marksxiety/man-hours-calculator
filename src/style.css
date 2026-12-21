@@ -157,6 +157,21 @@
   transform: scale(0.98);
 }
 
+@theme {
+  --animate-tab-in: tab-in 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+
+  @keyframes tab-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px) scale(0.995);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
 .dark {
   color-scheme: dark;
 }
