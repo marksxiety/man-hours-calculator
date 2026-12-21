@@ -1,5 +1,5 @@
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
-import { createMcpEndpoint, type McpToolSetup } from './_handler';
+import { createMcpEndpoint, type McpToolSetup } from './_handler.js';
 import {
     estimateTask,
     estimateTaskInputSchema,
