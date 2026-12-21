@@ -108,12 +108,20 @@ These probabilities rely on a normal approximation, which works best with severa
 
 ---
 
+## MCP for AI Coding Tools
+
+Use Man-Hours Calculator’s PERT tools from your AI coding agent for task and project estimates, on-time probability, deadline calculations, and PERT guidance.
+
+See the [MCP tool reference](./api/README.md) for tool descriptions, example prompts, requests, limits, and errors.
+
+---
+
 ## Links
 
 - [Getting Started](./docs/getting-started.md) — Setup and installation.
 - [Usage Guide](./docs/usage.md) — How to use the app effectively.
 - [Testing Guide](./docs/tests.md) — Unit testing and build verification.
-- [MCP Server Reference](./api/README.md) — MCP server details, tool reference, and example prompts.
+- [MCP Tool Reference](./api/README.md) — MCP tools, example prompts, requests, limits, and errors.
 
 ---
 

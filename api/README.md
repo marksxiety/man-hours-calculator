@@ -1,31 +1,20 @@
-# MCP Server API
+# MCP Tool Reference
 
-Man-Hours Calculator includes a local [MCP (Model Context Protocol)](https://modelcontextprotocol.io) server that exposes its PERT calculations to AI coding tools. AI clients can call the tools below over Streamable HTTP; the server reuses the same calculation functions as the web app.
+Man-Hours Calculator exposes its PERT calculations over [MCP (Model Context Protocol)](https://modelcontextprotocol.io) so AI coding tools can estimate tasks and projects, calculate on-time probability and required deadlines, and retrieve PERT guidance. The tools reuse the same calculation functions as the web app.
 
 The underlying PERT model and formulas are documented in the root [Understanding the Math](../README.md#understanding-the-math) section.
 
-## Server
+## Tools and When to Use Them
 
-- **Start:** `npm run mcp`
-- **Local URL:** `http://127.0.0.1:3001` (override with `MCP_PORT`; override the loopback bind with `MCP_HOST`)
-- **Local paths:** `/` and `/mcp`; other paths return 404
-- **Handler:** `api/mcp.ts` (implementation: `api/_handler.ts`; local runner: `scripts/mcp-server.ts`)
-- **Transport:** Streamable HTTP (JSON-RPC 2.0 over HTTP POST)
-- **Auth:** none — no API key, account, or sign-in required
-- **State:** stateless; nothing is saved between calls
+| Tool | Use when |
+| --- | --- |
+| [`estimate_task`](#estimate-task) | You need expected time, standard deviation, and variance for one task. |
+| [`estimate_project`](#estimate-project) | You need per-task results plus project totals and confidence ranges. |
+| [`on_time_probability`](#on-time-probability) | You know the deadline and want the chance of finishing within it. |
+| [`deadline_for_probability`](#deadline-for-probability) | You know the desired chance and want the required project duration. |
+| [`get_pert_guide`](#get-pert-guide) | You need the formulas, assumptions, or help choosing a tool. |
 
-Successful tool calls return both `structuredContent` and a JSON text content block. Invalid inputs return an error result (`isError: true`) with a text explanation.
-
-Any MCP client that supports Streamable HTTP can connect to the server URL.
-
-### Request limits and errors
-
-- The handler accepts request bodies up to **1 MiB** and returns HTTP 413 with a JSON-RPC error when the limit is exceeded.
-- Project tools accept **1–1,000 tasks**. Task names may be up to **200 characters**.
-- Estimate values and `desiredTime` must be between **0 and 1,000,000,000,000**, inclusive. `targetProbability` must be strictly between 0 and 1.
-- Invalid tool arguments and invalid estimate ordering return MCP tool errors (`isError: true`). Unexpected calculation failures return a generic tool error; the detailed error is written to the server's runtime log.
-- Malformed HTTP/JSON-RPC requests receive an appropriate HTTP/JSON-RPC error. Internal handler failures return a generic internal-server error and are logged without including request arguments.
-- The local runner binds to `127.0.0.1` by default. It is intentionally not an authentication or rate-limiting layer; use hosting firewall controls if the public endpoint needs request-rate limits.
+Every calculation tool expects optimistic (O), most likely (M), and pessimistic (P) estimates with `O <= M <= P` in one consistent time unit.
 
 ---
 
@@ -39,7 +28,9 @@ Any MCP client that supports Streamable HTTP can connect to the server URL.
 
 ---
 
-## Tools
+## Request Reference
+
+Successful tool calls return both `structuredContent` and a JSON text content block. Invalid inputs return an error result (`isError: true`) with a text explanation.
 
 Every calculation tool rejects input unless `optimistic <= mostLikely <= pessimistic` and all values are `>= 0`. (`get_pert_guide` takes no input.)
 
@@ -48,6 +39,8 @@ A **task** is:
 ```json
 { "name": "optional label", "optimistic": 2, "mostLikely": 5, "pessimistic": 14 }
 ```
+
+<a id="estimate-task"></a>
 
 ### 1. `estimate_task`
 
@@ -77,6 +70,8 @@ Returns the expected duration, standard deviation, and variance for a single tas
 // output
 { "expectedTime": 6, "standardDeviation": 2, "variance": 4 }
 ```
+
+<a id="estimate-project"></a>
 
 ### 2. `estimate_project`
 
@@ -121,6 +116,8 @@ Returns per-task results for a list of tasks, plus project totals and confidence
 }
 ```
 
+<a id="on-time-probability"></a>
+
 ### 3. `on_time_probability`
 
 Returns the probability of finishing the whole project within a target duration.
@@ -153,6 +150,8 @@ Returns the probability of finishing the whole project within a target duration.
 
 **Edge case:** If total variance is 0 (every task has `O = P`), there is no uncertainty. The result is certain if `desiredTime >= totalExpectedTime`, and impossible otherwise. The tool returns `zScore: null`, a `probability` of 1 or 0, and a `note` explaining why, instead of returning `Infinity` or `NaN`.
 
+<a id="deadline-for-probability"></a>
+
 ### 4. `deadline_for_probability`
 
 Given project task estimates (O, M, P) and a target probability, returns the total project duration needed to finish on time with that probability. This is the inverse of `on_time_probability`; the normal approximation is less accurate for projects with only a few tasks.
@@ -183,6 +182,8 @@ Given project task estimates (O, M, P) and a target probability, returns the tot
 ```
 
 At `targetProbability: 0.95` the same tasks give `zRequired ≈ 1.645` and `requiredTime ≈ 13.68`.
+
+<a id="get-pert-guide"></a>
 
 ### 5. `get_pert_guide`
 
@@ -227,6 +228,16 @@ Returns a reference guide to PERT three-point estimation as implemented by this 
   }
 }
 ```
+
+---
+
+## Limits and Errors
+
+- Request bodies may be up to **1 MiB**; larger requests return HTTP 413 with a JSON-RPC error.
+- Project tools accept **1–1,000 tasks**. Task names may be up to **200 characters**.
+- Estimate values and `desiredTime` must be between **0 and 1,000,000,000,000**, inclusive. `targetProbability` must be strictly between 0 and 1.
+- Invalid tool arguments and invalid estimate ordering return MCP tool errors (`isError: true`) with a text explanation. Unexpected calculation failures return a generic tool error; the detailed error is written to the server's runtime log.
+- Malformed HTTP/JSON-RPC requests receive an appropriate HTTP/JSON-RPC error. Internal handler failures return a generic internal-server error and are logged without including request arguments.
 
 ---
 
