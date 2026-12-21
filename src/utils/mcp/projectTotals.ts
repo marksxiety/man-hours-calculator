@@ -1,9 +1,9 @@
-import { calculateExpectedTime } from '../calculateExpectedTime';
-import { calculateStandardDeviation } from '../calculateStandardDeviation';
-import { calculateVariance } from '../calculateVariance';
-import { calculateTotalExpectedTime, calculateTotalVariance } from '../calculateTotals';
-import { estimateIssueMessage, EstimateOrderError, validateEstimateOrder } from '../validateEstimates';
-import type { TaskEstimateOutput, TaskInput } from './schemas';
+import { calculateExpectedTime } from '../calculateExpectedTime.js';
+import { calculateStandardDeviation } from '../calculateStandardDeviation.js';
+import { calculateVariance } from '../calculateVariance.js';
+import { calculateTotalExpectedTime, calculateTotalVariance } from '../calculateTotals.js';
+import { estimateIssueMessage, EstimateOrderError, validateEstimateOrder } from '../validateEstimates.js';
+import type { TaskEstimateOutput, TaskInput } from './schemas/index.js';
 
 export interface ProjectTotals {
     tasks: TaskEstimateOutput[];

@@ -1,7 +1,7 @@
-import { calculateProbability } from '../calculateProbability';
-import { calculateZScore } from '../calculateZScore';
-import { buildProjectTasks } from './projectTotals';
-import type { OnTimeProbabilityInput, OnTimeProbabilityOutput } from './schemas';
+import { calculateProbability } from '../calculateProbability.js';
+import { calculateZScore } from '../calculateZScore.js';
+import { buildProjectTasks } from './projectTotals.js';
+import type { OnTimeProbabilityInput, OnTimeProbabilityOutput } from './schemas/index.js';
 
 /**
  * Probability of finishing the whole project within `desiredTime`.

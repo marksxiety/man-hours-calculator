@@ -1,4 +1,4 @@
-import type { StoredState } from './state'
+import type { StoredState } from './state.js'
 
 export interface Project {
     id: string

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_ESTIMATE } from '../limits';
+import { MAX_ESTIMATE } from '../limits.js';
 
 /** Input/output contract for the `estimate_task` MCP tool. */
 export const estimateTaskInputSchema = z.object({

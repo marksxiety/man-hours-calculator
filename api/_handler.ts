@@ -1,5 +1,5 @@
 import { createMcpHandler } from 'mcp-handler';
-import { MAX_MCP_REQUEST_BYTES } from '../src/utils/mcp';
+import { MAX_MCP_REQUEST_BYTES } from '../src/utils/mcp/index.js';
 
 export type McpToolSetup = Parameters<typeof createMcpHandler>[0];
 

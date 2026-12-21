@@ -14,7 +14,8 @@
     "test:run": "vitest run",
     "lint": "eslint . --fix",
     "lint:check": "eslint .",
-    "type-check": "vue-tsc --noEmit"
+    "type-check": "vue-tsc --noEmit",
+    "type-check:api": "tsc -p tsconfig.api.json"
   },
   "dependencies": {
     "@iconify/vue": "^5.0.0",

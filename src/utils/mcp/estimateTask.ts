@@ -1,8 +1,8 @@
-import type { EstimateTaskInput, EstimateTaskOutput } from './schemas';
-import { calculateExpectedTime } from '../calculateExpectedTime';
-import { calculateStandardDeviation } from '../calculateStandardDeviation';
-import { calculateVariance } from '../calculateVariance';
-import { estimateIssueMessage, EstimateOrderError, validateEstimateOrder } from '../validateEstimates';
+import type { EstimateTaskInput, EstimateTaskOutput } from './schemas/index.js';
+import { calculateExpectedTime } from '../calculateExpectedTime.js';
+import { calculateStandardDeviation } from '../calculateStandardDeviation.js';
+import { calculateVariance } from '../calculateVariance.js';
+import { estimateIssueMessage, EstimateOrderError, validateEstimateOrder } from '../validateEstimates.js';
 
 /**
  * PERT estimate for a single task.

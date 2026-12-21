@@ -1,4 +1,4 @@
-import type { PERTTaskResult } from './task'
+import type { PERTTaskResult } from './task.js'
 
 export interface StoredState {
     tasks: PERTTaskResult[]

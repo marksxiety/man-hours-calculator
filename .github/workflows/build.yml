@@ -29,6 +29,9 @@ jobs:
       - name: Type check
         run: npm run build
 
+      - name: API type check
+        run: npm run type-check:api
+
       - name: Build
         run: npm run build
 

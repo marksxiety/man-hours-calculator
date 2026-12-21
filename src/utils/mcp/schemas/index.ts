@@ -1,41 +1,41 @@
 export {
     estimateTaskInputSchema,
     estimateTaskOutputSchema,
-} from './estimateTask.schema';
-export type { EstimateTaskInput, EstimateTaskOutput } from './estimateTask.schema';
+} from './estimateTask.schema.js';
+export type { EstimateTaskInput, EstimateTaskOutput } from './estimateTask.schema.js';
 
 export {
     estimateProjectInputSchema,
     estimateProjectOutputSchema,
-} from './estimateProject.schema';
-export type { EstimateProjectInput, EstimateProjectOutput } from './estimateProject.schema';
+} from './estimateProject.schema.js';
+export type { EstimateProjectInput, EstimateProjectOutput } from './estimateProject.schema.js';
 
-export { taskInputSchema, taskEstimateOutputSchema } from './task.schema';
-export type { TaskInput, TaskEstimateOutput } from './task.schema';
+export { taskInputSchema, taskEstimateOutputSchema } from './task.schema.js';
+export type { TaskInput, TaskEstimateOutput } from './task.schema.js';
 
 export {
     onTimeProbabilityInputSchema,
     onTimeProbabilityOutputSchema,
-} from './onTimeProbability.schema';
+} from './onTimeProbability.schema.js';
 export type {
     OnTimeProbabilityInput,
     OnTimeProbabilityOutput,
-} from './onTimeProbability.schema';
+} from './onTimeProbability.schema.js';
 
 export {
     deadlineForProbabilityInputSchema,
     deadlineForProbabilityOutputSchema,
-} from './deadlineForProbability.schema';
+} from './deadlineForProbability.schema.js';
 export type {
     DeadlineForProbabilityInput,
     DeadlineForProbabilityOutput,
-} from './deadlineForProbability.schema';
+} from './deadlineForProbability.schema.js';
 
 export {
     getPertGuideInputSchema,
     getPertGuideOutputSchema,
-} from './getPertGuide.schema';
+} from './getPertGuide.schema.js';
 export type {
     GetPertGuideInput,
     GetPertGuideOutput,
-} from './getPertGuide.schema';
+} from './getPertGuide.schema.js';

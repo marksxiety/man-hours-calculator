@@ -1,5 +1,5 @@
-import type { GetPertGuideOutput } from './schemas';
-import { PERT_TOOLS } from './toolReference';
+import type { GetPertGuideOutput } from './schemas/index.js';
+import { PERT_TOOLS } from './toolReference.js';
 
 const EXAMPLE_TASKS = [
     { name: 'API integration', optimistic: 2, mostLikely: 5, pessimistic: 14 },

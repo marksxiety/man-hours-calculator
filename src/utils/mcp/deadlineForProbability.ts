@@ -1,9 +1,9 @@
-import { calculateInverseNormalCDF } from '../calculateInverseNormalCDF';
-import { buildProjectTasks } from './projectTotals';
+import { calculateInverseNormalCDF } from '../calculateInverseNormalCDF.js';
+import { buildProjectTasks } from './projectTotals.js';
 import type {
     DeadlineForProbabilityInput,
     DeadlineForProbabilityOutput,
-} from './schemas';
+} from './schemas/index.js';
 
 /**
  * Calculates the project duration needed for a target on-time probability.

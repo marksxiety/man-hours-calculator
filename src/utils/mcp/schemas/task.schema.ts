@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { MAX_ESTIMATE, MAX_TASK_NAME_LENGTH } from '../limits';
+import { MAX_ESTIMATE, MAX_TASK_NAME_LENGTH } from '../limits.js';
 
 /** The task shape shared by every project-level MCP tool. */
 export const taskInputSchema = z.object({

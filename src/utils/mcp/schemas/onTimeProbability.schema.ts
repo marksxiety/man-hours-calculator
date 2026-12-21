@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { taskInputSchema } from './task.schema';
-import { MAX_ESTIMATE, MAX_TASKS } from '../limits';
+import { taskInputSchema } from './task.schema.js';
+import { MAX_ESTIMATE, MAX_TASKS } from '../limits.js';
 
 /** Input/output contract for the `on_time_probability` MCP tool. */
 export const onTimeProbabilityInputSchema = z.object({
