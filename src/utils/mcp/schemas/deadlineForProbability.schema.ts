@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { taskInputSchema } from './task.schema';
-import { MAX_TASKS } from '../limits';
+import { taskInputSchema } from './task.schema.js';
+import { MAX_TASKS } from '../limits.js';
 
 /** Input/output contract for the `deadline_for_probability` MCP tool. */
 export const deadlineForProbabilityInputSchema = z.object({

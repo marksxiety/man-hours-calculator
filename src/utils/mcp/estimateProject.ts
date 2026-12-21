@@ -1,5 +1,5 @@
-import { buildProjectTasks } from './projectTotals';
-import type { EstimateProjectInput, EstimateProjectOutput } from './schemas';
+import { buildProjectTasks } from './projectTotals.js';
+import type { EstimateProjectInput, EstimateProjectOutput } from './schemas/index.js';
 
 /**
  * Symmetric range of `multiplier` standard deviations around `center`

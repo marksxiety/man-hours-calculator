@@ -1,4 +1,4 @@
-import type { PERTTaskResult } from '@/types';
+import type { PERTTaskResult } from '../types/index.js';
 
 // Only these two fields are ever read, so callers don't need a full task.
 type TotalInput = Pick<PERTTaskResult, 'expectedTime' | 'variance'>;

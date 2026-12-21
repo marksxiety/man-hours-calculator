@@ -21,7 +21,7 @@ import {
     type OnTimeProbabilityInput,
     type DeadlineForProbabilityInput,
     EstimateOrderError,
-} from '../src/utils/mcp';
+} from '../src/utils/mcp/index.js';
 
 const INTERNAL_TOOL_ERROR = 'Internal error while processing the request.';
 

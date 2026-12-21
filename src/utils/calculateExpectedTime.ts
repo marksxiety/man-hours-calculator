@@ -1,5 +1,5 @@
-import type { NewTask } from '@/types';
-import { PERT_WEIGHT_DIVISOR } from './constants';
+import type { NewTask } from '../types/index.js';
+import { PERT_WEIGHT_DIVISOR } from './constants.js';
 
 export const calculateExpectedTime = (task: NewTask): number => {
   const { optimistic, mostLikely, pessimistic } = task;

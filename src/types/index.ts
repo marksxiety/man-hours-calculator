@@ -1,7 +1,7 @@
-export type { NewTask, PERTTaskResult } from './task'
-export type { Analysis } from './analysis'
-export type { StoredState } from './state'
-export type { Project } from './project'
+export type { NewTask, PERTTaskResult } from './task.js'
+export type { Analysis } from './analysis.js'
+export type { StoredState } from './state.js'
+export type { Project } from './project.js'
 export type {
     Appearance,
     ResolvedAppearance,
@@ -9,4 +9,4 @@ export type {
     HelpTable,
     HelpStep,
     HelpContent,
-} from './ui'
+} from './ui.js'

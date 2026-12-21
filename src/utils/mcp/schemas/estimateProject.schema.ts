@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import { taskEstimateOutputSchema, taskInputSchema } from './task.schema';
-import { MAX_TASKS } from '../limits';
+import { taskEstimateOutputSchema, taskInputSchema } from './task.schema.js';
+import { MAX_TASKS } from '../limits.js';
 
 /** Input/output contract for the `estimate_project` MCP tool. */
 const rangeSchema = z.tuple([z.number().finite(), z.number().finite()]);
