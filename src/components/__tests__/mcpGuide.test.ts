@@ -54,22 +54,8 @@ describe('McpGuide', () => {
     expect(wrapper.find('a[href="https://developers.openai.com/codex/mcp"]').exists()).toBe(true)
   })
 
-  it('lists the MCP tools with when-to-use guidance', () => {
-    const reference = mountGuide().find('[data-testid="tool-reference"]')
-
-    expect(reference.exists()).toBe(true)
-    expect(reference.text()).toContain('Five tools are exposed over MCP.')
-    for (const tool of [
-      'estimate_task',
-      'estimate_project',
-      'on_time_probability',
-      'deadline_for_probability',
-      'get_pert_guide',
-    ]) {
-      expect(reference.text()).toContain(tool)
-    }
-    expect(reference.text()).toContain('Chance the whole project finishes within a desiredTime.')
-    expect(reference.text()).toContain('This static reference.')
+  it('does not show an MCP tool reference section', () => {
+    expect(mountGuide().find('[data-testid="tool-reference"]').exists()).toBe(false)
   })
 
   it('lists example prompts without tool keys', () => {

@@ -173,7 +173,7 @@
         </Tabs>
       </section>
 
-      <section>
+      <section data-testid="ask-examples">
         <p class="font-mono text-xs tracking-widest uppercase text-muted-foreground mb-2">
           Things to ask
         </p>
