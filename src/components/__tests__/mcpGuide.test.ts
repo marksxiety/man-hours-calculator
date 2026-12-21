@@ -54,11 +54,11 @@ describe('McpGuide', () => {
     expect(wrapper.find('a[href="https://developers.openai.com/codex/mcp"]').exists()).toBe(true)
   })
 
-  it('lists example prompts without tool keys', () => {
-    const text = mountGuide().text()
+  it('lists the MCP tools with when-to-use guidance', () => {
+    const reference = mountGuide().find('[data-testid="tool-reference"]')
 
-    expect(text).toContain('Things to ask')
-    expect(text).toContain('Estimate a task with optimistic 2, most likely 5, and pessimistic 14.')
+    expect(reference.exists()).toBe(true)
+    expect(reference.text()).toContain('Five tools are exposed over MCP.')
     for (const tool of [
       'estimate_task',
       'estimate_project',
@@ -66,7 +66,27 @@ describe('McpGuide', () => {
       'deadline_for_probability',
       'get_pert_guide',
     ]) {
-      expect(text).not.toContain(tool)
+      expect(reference.text()).toContain(tool)
+    }
+    expect(reference.text()).toContain('Chance the whole project finishes within a desiredTime.')
+    expect(reference.text()).toContain('This static reference.')
+  })
+
+  it('lists example prompts without tool keys', () => {
+    const wrapper = mountGuide()
+    const examples = wrapper.find('[data-testid="ask-examples"]')
+
+    expect(examples.exists()).toBe(true)
+    expect(examples.text()).toContain('Things to ask')
+    expect(examples.text()).toContain('Estimate a task with optimistic 2, most likely 5, and pessimistic 14.')
+    for (const tool of [
+      'estimate_task',
+      'estimate_project',
+      'on_time_probability',
+      'deadline_for_probability',
+      'get_pert_guide',
+    ]) {
+      expect(examples.text()).not.toContain(tool)
     }
   })
 })

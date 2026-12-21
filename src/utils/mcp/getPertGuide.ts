@@ -1,4 +1,5 @@
 import type { GetPertGuideOutput } from './schemas';
+import { PERT_TOOLS } from './toolReference';
 
 const EXAMPLE_TASKS = [
     { name: 'API integration', optimistic: 2, mostLikely: 5, pessimistic: 14 },
@@ -38,33 +39,7 @@ export const PERT_GUIDE: GetPertGuideOutput = {
         requiredTime:
             'zRequired = inverse normal CDF of targetProbability; requiredTime = totalExpectedTime + zRequired × totalStandardDeviation',
     },
-    tools: [
-        {
-            name: 'estimate_task',
-            useWhen:
-                'One task\'s expected time, standard deviation and variance from O, M and P. Use when there is a single task.',
-        },
-        {
-            name: 'estimate_project',
-            useWhen:
-                'Per-task results for a list of tasks plus project totals and 1σ/2σ/3σ confidence ranges. Use to summarise a project\'s PERT results.',
-        },
-        {
-            name: 'on_time_probability',
-            useWhen:
-                'Chance the whole project finishes within a desiredTime. Use when the deadline is known and the probability is wanted.',
-        },
-        {
-            name: 'deadline_for_probability',
-            useWhen:
-                'Total project duration needed to reach a targetProbability. Use when the desired chance is known and the deadline is wanted.',
-        },
-        {
-            name: 'get_pert_guide',
-            useWhen:
-                'This static reference. Use first when unsure which tool to call or how the math works.',
-        },
-    ],
+    tools: [...PERT_TOOLS],
     assumptions: [
         'Tasks are summed as sequential; if tasks actually run in parallel, the summed total overestimates the duration.',
         'Project variance is the sum of task variances, which treats tasks as independent.',

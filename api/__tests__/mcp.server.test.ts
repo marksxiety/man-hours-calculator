@@ -86,15 +86,79 @@ describe('MCP local HTTP server', () => {
         await server.close();
     });
 
-    it('binds to loopback and accepts the documented root and /mcp paths', async () => {
+    it('binds to loopback and serves only the /mcp path', async () => {
         expect(server.hostname).toBe('127.0.0.1');
         const address = server.server.address();
         expect(address && typeof address !== 'string' ? address.address : undefined).toBe('127.0.0.1');
 
         const root = await rpcHttp('tools/list', {}, '/');
         const mcpPath = await rpcHttp('tools/list');
-        expect(root.response.status).toBe(200);
+        expect(root.response.status).toBe(404);
         expect(mcpPath.response.status).toBe(200);
+    });
+
+    it('drains an in-flight request and makes close idempotent', async () => {
+        const isolated = await startMcpServer({ port: 0 });
+        try {
+            const body = JSON.stringify({
+                jsonrpc: '2.0',
+                id: 1,
+                method: 'tools/list',
+                params: {},
+            });
+            const splitAt = Math.floor(body.length / 2);
+            let request: ReturnType<typeof httpRequest> | undefined;
+            const responsePromise = new Promise<HttpResult>((resolve, reject) => {
+                request = httpRequest({
+                    hostname: '127.0.0.1',
+                    port: isolated.port,
+                    path: '/mcp',
+                    method: 'POST',
+                    headers: {
+                        ...MCP_HEADERS,
+                        connection: 'close',
+                        'content-length': String(Buffer.byteLength(body)),
+                    },
+                }, (response) => {
+                    const chunks: Buffer[] = [];
+                    response.on('data', (chunk: Buffer) => chunks.push(chunk));
+                    response.on('end', () => resolve({
+                        status: response.statusCode ?? 0,
+                        headers: response.headers,
+                        body: Buffer.concat(chunks),
+                    }));
+                });
+                request.on('error', reject);
+            });
+
+            const requestStarted = new Promise<void>((resolve) => {
+                isolated.server.once('request', () => resolve());
+            });
+            await new Promise<void>((resolve, reject) => {
+                request?.write(body.slice(0, splitAt), (error) => {
+                    if (error) reject(error);
+                    else resolve();
+                });
+            });
+            await requestStarted;
+
+            const firstClose = isolated.close();
+            const secondClose = isolated.close();
+            expect(secondClose).toBe(firstClose);
+
+            request?.end(body.slice(splitAt));
+            const response = await responsePromise;
+            await firstClose;
+
+            expect(response.status).toBe(200);
+            const payload = await readMcpResponse(new Response(response.body, {
+                status: response.status,
+                headers: webHeaders(response.headers),
+            }));
+            expect((payload.result as { tools: unknown[] }).tools).toHaveLength(5);
+        } finally {
+            await isolated.close().catch(() => undefined);
+        }
     });
 
     it('returns a JSON 404 for paths outside the MCP routes', async () => {
